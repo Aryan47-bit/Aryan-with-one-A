@@ -1,0 +1,12 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+index.html
+projects/
+resume/
+credits/
+.env*
+
+exports/
+check.png
