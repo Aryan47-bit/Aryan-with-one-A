@@ -11,3 +11,6 @@ credits/
 exports/
 check.png
 /aryanos-dist/
+
+!aryanos/index.html
+/aryanos/generated/

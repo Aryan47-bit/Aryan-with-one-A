@@ -1,5 +1,6 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { projects, education, links } from "../profile.ts";
+﻿import { mkdirSync, writeFileSync } from "node:fs";
+import { projects, education, links, sections } from "../profile.ts";
+import { readFileSync } from "node:fs";
 
 const escape = (value) =>
   value
@@ -21,7 +22,7 @@ function link(label, url) {
 const rows = projects
   .map(
     (p, i) =>
-      `<article><small>0${i + 1}</small><div><h3>${link(p.title, "https://github.com/" + p.source)}</h3><p>${escape(p.problem)}</p><footer>${escape(p.role)} · ${escape(p.stack.replace("C++20", "C++"))}</footer></div></article>`,
+      `<article><small>0${i + 1}</small><div><h3><a href="/projects/${p.slug}/">${escape(p.title)}</a></h3><p>${escape(p.problem)}</p><footer>${escape(p.role)} · ${escape(p.stack.replace("C++20", "C++"))}</footer></div></article>`,
   )
   .join("");
 const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,8 +33,8 @@ header,nav{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}header{justif
 strong,small,h2,footer{font: bold 14px/1.6 monospace}strong,a{color:#9be8a6}small,h2{color:#e6b56c}h2{margin-top:3rem;text-transform:uppercase;letter-spacing:.1em}
 h1{font-size:clamp(42px,8vw,84px);letter-spacing:-.065em;line-height:1;margin:3rem 0 1rem}h3,p{margin:0 0 .7rem}p{max-width:66ch}
 article{display:flex;gap:1.6rem;padding:1.3rem 0;border-top:1px solid #384a3d}footer{color:#b6c6b8}a{text-underline-offset:4px}a:focus-visible{outline:3px solid #e6b56c}
-@media print{body{padding:0;background:white}*{color:black!important}article{break-inside:avoid}}
-</style><header><strong>A&gt; AryanOS</strong><nav><a href="#projects">Projects</a><a href="#contact">Contact</a></nav></header>
+@media print{header{display:none}body{padding:0;background:white}*{color:black!important}article{break-inside:avoid}}
+</style><header><strong>A&gt; AryanOS</strong><nav><a href="/">Desktop</a><a href="/portfolio/">About</a><a href="/projects/">Projects</a><a href="/resume/">Résumé</a><a href="/contact/">Contact</a></nav></header>
 <main><h1>Aryan Singh</h1><p>Computer science student interested in AI, low-latency systems and open-source software.</p>
 <h2>Education</h2><p>${escape(education)}</p><h2 id="projects">Selected projects / 06</h2>${rows}
 <h2 id="contact">Public profiles</h2><nav aria-label="Public profiles">${Object.entries(
@@ -41,5 +42,93 @@ article{display:flex;gap:1.6rem;padding:1.3rem 0;border-top:1px solid #384a3d}fo
 )
   .map(([label, url]) => link(label, url))
   .join("")}</nav></main></html>`;
-mkdirSync("aryanos-dist/portfolio", { recursive: true });
-writeFileSync("aryanos-dist/portfolio/index.html", page);
+mkdirSync("aryanos/generated/portfolio", { recursive: true });
+writeFileSync("aryanos/generated/portfolio/index.html", page);
+const credits = [
+  "react",
+  "react-dom",
+  "scheduler",
+  "react-router",
+  "lucide-react",
+  "zustand",
+  "@fontsource/ibm-plex-mono",
+  "@fontsource/ibm-plex-sans",
+].map(
+  (name) =>
+    name +
+    "\n" +
+    readFileSync(
+      "node_modules/" +
+        name +
+        "/LICENSE" +
+        (name === "react-router" ? ".md" : ""),
+      "utf8",
+    ),
+);
+writeFileSync("aryanos/generated/notices.txt", credits.join("\n\n"));
+function route(path, title, body) {
+  const dir = "aryanos/generated/" + path;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    dir + "/index.html",
+    page
+      .replace(
+        /<title>.*?<\/title>/,
+        () => "<title>" + escape(title) + " · AryanOS</title>",
+      )
+      .replace(
+        /<main>[\s\S]*<\/main>/,
+        () => "<main><h1>" + escape(title) + "</h1>" + body + "</main>",
+      ),
+  );
+}
+const contact = Object.entries(links)
+  .map(([name, url]) => "<p>" + link(name, url) + "</p>")
+  .join("");
+route("contact", "Contact Aryan", contact);
+route("projects", "Selected projects", rows);
+const resume = Object.entries(sections)
+  .map(
+    ([title, items]) =>
+      "<h2>" +
+      escape(title) +
+      "</h2>" +
+      items
+        .map(
+          ([name, detail]) =>
+            "<h3>" + escape(name) + "</h3><p>" + escape(detail) + "</p>",
+        )
+        .join(""),
+  )
+  .join("");
+route(
+  "resume",
+  "Aryan Singh",
+  "<p>" +
+    escape(education) +
+    "</p>" +
+    resume +
+    "<h2>Projects</h2>" +
+    rows +
+    contact,
+);
+for (const p of projects) {
+  const body =
+    [
+      p.role,
+      p.stack.replace("C++20", "C++"),
+      p.problem,
+      p.body,
+      p.evidence,
+      p.discussion,
+    ]
+      .map((v) => "<p>" + escape(v) + "</p>")
+      .join("") + link("Repository", "https://github.com/" + p.source);
+  route("projects/" + p.slug, p.title, body);
+  if (p.slug === "fog-wearable" || p.slug === "local-vcs")
+    route(
+      "projects/" + (p.slug === "fog-wearable" ? "fog" : "vcs"),
+      p.title,
+      body,
+    );
+}

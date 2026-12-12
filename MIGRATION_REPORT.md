@@ -19,3 +19,9 @@ To inspect a clean recovery copy use `git worktree add --detach ../side-a-recove
 Phase 0 generates only aryanos-dist/portfolio/index.html from public manifest fields. Legacy dist/, public/, exports/, generated route folders and screenshots are excluded from this output. No old source removed yet. Existing ignored build products remain local. Never deploy a combined directory.
 
 The repository spec in docs is a redacted copy of the 828-line supplied plan. Original SHA-256 is 9F694FCFD89CD42F203CB5857BCE9C7106DD7D565847B9C2F922B0CD05FB592F. The original stays outside Git. No .env file or VITE_/RUNNER_ environment names were detected. A limited tracked-file scan found no common token, private key or Gmail patterns. This is not a full secret audit.
+
+## Phase 1 cutover
+
+npm run dev, build and preview now target aryanos/index.html via aryanos/vite.config.js. Only aryanos-dist/ is the current build output. The old HTML generator, scroll entry, style sheet, scene choreography, root Vite configuration and obsolete browser suites were removed from this branch. The prior soundtrack and backing bus were removed. The unbundled synth, geometry and pitch tests remain for Studio. Existing qa/ images are historical and excluded from the new build.
+
+The reading routes live at /portfolio/, /projects/, /projects/:id/, /resume/ and /contact/. Both fog and fog-wearable, and vcs and local-vcs, resolve to the corresponding project. The old credits page was retired. Runtime license texts are generated at /notices.txt. No publication or remote Git update.
