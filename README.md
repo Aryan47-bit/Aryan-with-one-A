@@ -4,6 +4,8 @@ Use Node 24 and npm. Run `npm ci`, then `npm run dev`. The dev task regenerates 
 
 ## Editing
 
+
+
 - profile.ts contains the résumé, project evidence, roles, proposed next steps and public links. generate.mjs creates the HTML, including benchmark labels. Review any first-person statements with the owner before publishing. Keep personal contact details out of these files.
 - vite.config.js declares the static entry points. Project pages, credits, résumé and home copy work without JavaScript. style.css uses system fonts and CSS record artwork.
 - main.ts handles modal focus, keyboard shortcuts, note release, motion preferences and native scroll progress. The Play button follows the current section. Choose another instrument in the studio. Enable sound explicitly, then use the note controls. For keyboard shortcuts focus the instrument group. Use Escape to close.
