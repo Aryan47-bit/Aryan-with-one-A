@@ -1,0 +1,6 @@
+# Phase 0 decisions
+
+- Keep Node 24.13.1 and npm 11.8.0 with lockfile v3. Installed direct versions match package.json. Vite 8.4.2, TypeScript 6.0.3, Three and its types 0.187.0, Playwright 1.66.0, axe integration 4.14.1, ESLint 10.17.0, typescript-eslint 8.75.0 and Prettier 3.10.2 remain pinned. No scroll-only packages. No new runtime dependency required for static HTML.
+- Resolve and pin compatible React, React DOM, router and state packages during shell implementation. Test pure window reducers before pointer UI. Keep large runtimes and rendering libraries out of the initial shell. Use a separate versioned IndexedDB namespace for the VFS.
+- The first independent entry is /portfolio/. Use escaped text and allowlisted external hosts. No remote embeds, execution endpoint, audio or telemetry. Require verified runtime isolation before CodeLab execution.
+- Use generic C++ wording for pystl until the C++17 versus C++20 discrepancy is verified. The Phase 0 page uses section 6 and the prior public manifest. The specified second résumé was absent at the named Downloads location. Verify reported claims and PDF annotations before release. No email, raw PDF or photo approved for publication.

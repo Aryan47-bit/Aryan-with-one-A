@@ -2,7 +2,13 @@
   "name": "aryan-with-one-a",
   "version": "1.0.0",
   "description": "Aryan Singh / Side A",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
+    "build:aryanos": "node aryanos/portfolio.mjs",
+    "dev:aryanos": "npm run build:aryanos && vite preview --outDir aryanos-dist --port 4196 --strictPort",
+    "test:aryanos": "npm run build:aryanos && node --test aryanos/portfolio.test.mjs",
     "test": "node --test unit.mjs",
     "dev": "node generate.mjs && vite",
     "build": "node generate.mjs && vite build",

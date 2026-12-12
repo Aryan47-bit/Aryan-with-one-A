@@ -1,3 +1,9 @@
+# AryanOS • 12 December 2026
+
+Phase 0 passed. Local recovery tag recovery/side-a-before-aryanos verified. Baseline passed 4 unit and 10 browser tests with 2 intended skips. npm run test:aryanos passed 2/2 for aryanos/portfolio.mjs. Run npm run dev:aryanos and visit /portfolio/ on port 4196. Phases 1–10 not started. Next step is Phase 1 window reducer tests, then the shell and E01–E05 basic checks. See MIGRATION_REPORT.md, DECISIONS.md and QA_REPORT.md.
+
+## Archived Side A notes
+
 Initial audit — empty Git working tree. No recordings, public PDF or contact approval supplied.
 
 ## Local implementation · 12 December 2026
