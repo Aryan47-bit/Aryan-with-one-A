@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component,
   lazy,
   Suspense,
@@ -34,6 +34,9 @@ import {
   Maximize,
   MonitorDown,
   ArrowLeft,
+  HardDrive,
+  Terminal,
+  Gamepad2,
 } from "lucide-react";
 import { area, boot, handleURL, openApp, useOS, safe } from "./session";
 import {
@@ -64,6 +67,9 @@ const icons = {
   settings: Settings,
   help: BookOpen,
   notes: NotebookPen,
+  home: HardDrive,
+  console: Terminal,
+  arcade: Gamepad2,
 };
 function Icon({ id }: { id: Id }) {
   const Shape = icons[id];
@@ -360,20 +366,9 @@ function Clock() {
     return () => clearInterval(timer);
   }, []);
   return (
-    <time title={now.toLocaleDateString()}>
-      <span>
-        {now.toLocaleDateString("en-US", {
-          weekday: "short",
-          month: "short",
-          day: "numeric",
-        })}
-        　
-      </span>
-      {now.toLocaleTimeString("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: !time24,
-      })}
+    <time className="system-clock" dateTime={now.toISOString()} title={now.toLocaleDateString()}>
+      <span className="clock-date">{now.toLocaleDateString(undefined, {weekday:"short",month:"short",day:"numeric"})}</span>
+      <b>{now.toLocaleTimeString(undefined, {hour:"2-digit",minute:"2-digit",hour12:!time24})}</b>
     </time>
   );
 }

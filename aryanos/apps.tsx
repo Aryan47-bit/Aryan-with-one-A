@@ -3,6 +3,9 @@ import { ArrowUpRight, ArrowRight, FolderOpen, FileText } from "lucide-react";
 import { education, sections, projects, links } from "../profile";
 import { Computer } from "./art";
 import { openApp, useOS } from "./session";
+import { HomeApp } from "./home-app";
+import { ConsoleApp } from "./console-app";
+import { ArcadeApp } from "./arcade-app";
 import type { Id } from "./wm";
 function Profile() {
   return (
@@ -224,6 +227,12 @@ export default function App({ id }: { id: Id }) {
       return <Settings />;
     case "notes":
       return <Notes />;
+    case "home":
+      return <HomeApp />;
+    case "console":
+      return <ConsoleApp />;
+    case "arcade":
+      return <ArcadeApp />;
     case "help":
       return (
         <>

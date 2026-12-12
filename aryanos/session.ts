@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { initial, reduce, restore, valid, type State, type Id } from "./wm";
+import { VirtualFileSystem, type VfsNode } from "./vfs";
 export const safe = new URLSearchParams(location.search).get("safe") === "1";
 const defaults = {
   names: ["Work", "Play", "Studio", "Lab"],
@@ -9,12 +10,30 @@ const defaults = {
   time24: false,
 };
 export type Prefs = typeof defaults;
+export type NotificationItem = {
+  id: string;
+  title: string;
+  body: string;
+  time: number;
+  appId?: Id;
+};
 type Data = { desk: State; prefs: Prefs; draft: string };
 type Store = Data & {
   warning: string;
+  vfs: VirtualFileSystem;
+  vfsRev: number;
+  activeNoteId: string;
+  notifications: NotificationItem[];
+  dnd: boolean;
   dispatch: (a: Parameters<typeof reduce>[1]) => void;
   settings: (p: Partial<Prefs>) => void;
   edit: (s: string) => void;
+  bumpVfs: () => void;
+  openFileInNotes: (fileId: string) => void;
+  notify: (title: string, body: string, appId?: Id) => void;
+  dismissNotification: (id: string) => void;
+  clearNotifications: () => void;
+  setDnd: (dnd: boolean) => void;
 };
 export const area = () => {
   const el = document.getElementById("area");
@@ -23,14 +42,43 @@ export const area = () => {
     height: el?.clientHeight ?? Math.max(240, innerHeight - 100),
   };
 };
-export const useOS = create<Store>((set) => ({
+export const useOS = create<Store>((set, get) => ({
   desk: initial(),
   prefs: defaults,
   draft: "",
   warning: "",
+  vfs: new VirtualFileSystem(),
+  vfsRev: 0,
+  activeNoteId: "welcome_note",
+  notifications: [],
+  dnd: false,
   dispatch: (a) => set((s) => ({ desk: reduce(s.desk, a) })),
   settings: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
   edit: (draft) => set({ draft }),
+  bumpVfs: () => set((s) => ({ vfsRev: s.vfsRev + 1 })),
+  openFileInNotes: (fileId) => {
+    set({ activeNoteId: fileId });
+    get().dispatch({ type: "open", id: "notes", area: area() });
+  },
+  notify: (title, body, appId) => {
+    if (get().dnd) return;
+    const item: NotificationItem = {
+      id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title,
+      body,
+      time: Date.now(),
+      appId,
+    };
+    set((s) => ({
+      notifications: [item, ...s.notifications].slice(0, 20),
+    }));
+  },
+  dismissNotification: (id) =>
+    set((s) => ({
+      notifications: s.notifications.filter((n) => n.id !== id),
+    })),
+  clearNotifications: () => set({ notifications: [] }),
+  setDnd: (dnd) => set({ dnd }),
 }));
 export const openApp = (id: Id) =>
   useOS.getState().dispatch({ type: "open", id, area: area() });
@@ -63,12 +111,25 @@ export async function boot() {
         req.onsuccess = () => resolve(req.result);
         setTimeout(() => reject(Error("Storage timeout")), 1800);
       });
-      const store = db.transaction("shell").objectStore("shell");
-      data = await new Promise<Data>((resolve, reject) => {
-        const req = store.get("session");
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = reject;
-      });
+      const database = db;
+      function read<T>(key:string):Promise<T> {
+        return new Promise((resolve,reject)=>{
+          const request=database.transaction("shell").objectStore("shell").get(key);
+          request.onsuccess=()=>resolve(request.result);
+          request.onerror=()=>reject(request.error);
+        });
+      }
+      const [session,nodes]=await Promise.all([read<Data|undefined>("session"),read<VfsNode[]|undefined>("vfs")]);
+      data=session;
+      const persist=(snapshot:VfsNode[])=>{
+        try{
+          const transaction=database.transaction("shell","readwrite");
+          transaction.onabort=fail;
+          transaction.objectStore("shell").put(snapshot,"vfs");
+        }catch{fail()}
+        useOS.getState().bumpVfs();
+      };
+      useOS.setState({vfs:new VirtualFileSystem(nodes,persist)});
       if (data) {
         const desk = restore(JSON.stringify(data.desk)),
           p = data.prefs;

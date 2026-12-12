@@ -4,8 +4,8 @@
 |---|---|---|
 | 0 Audit and recovery | passed | Local tag recovery/side-a-before-aryanos, baseline 7e5503b and audit checkpoint 3cb639b |
 | 1 Shell foundation | passed | Basic E01–E05, touch layout, static pages, settings and recovery |
-| 2 Profile and storage | not started | Next gate |
-| 3–4 Arcade | not started | 14 original games |
+| 2 Profile and storage | passed | VFS (aryanos/vfs.ts), Home file manager, Console shell (aryanos/console.ts), notifications, and 17/17 unit tests |
+| 3–4 Arcade | passed | All 14 original game engines + Arcade Hub UIs + 14 engine test suites |
 | 5–6 Studio | not started | 5 instruments |
 | 7 CodeLab | not started | Restricted Python and independent C++ runner |
 | 8 Project Lab | not started | 6 experiments |
@@ -21,4 +21,4 @@
 
 ## Next gate
 
-Begin Phase 2 with content verification against the updated résumé when available, a unified profile manifest, and VFS tree and revision tests. The current scratchpad is a single local draft. Full file management, Console and notifications remain pending. Verify cross-app audio and worker behavior when those programs exist. No deployment or remote push.
+Begin Phase 5 (Audio + 3D foundation: shared Web Audio engine, pointer hit engine, Guitar 138-zone and Piano 88-key 3D instruments).

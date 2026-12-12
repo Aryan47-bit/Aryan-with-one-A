@@ -162,3 +162,25 @@ test("settings, keyboard placement, deep links and unknown routes", async ({
   await expect(page.locator(".warning")).toContainText("Unknown program");
   expect((await page.goto("/projects/no-such-project/")).status()).toBe(404);
 });
+
+test("Arcade opens each registered game and returns to hub", async ({page})=>{
+  await page.goto("/?app=arcade");
+  const app=page.locator('[data-id="arcade"]');
+  const titles=await app.locator("button strong").allTextContents();
+  if(titles.length!==14)await expect(app.locator("button strong")).toHaveCount(14);
+  for(const title of await app.locator("button strong").allTextContents()){
+    await app.getByRole("button").filter({has:page.locator("strong",{hasText:new RegExp("^"+title+"$")})}).click();
+    await expect(app.getByRole("button",{name:/Arcade Hub/})).toBeVisible();
+    await app.getByRole("button",{name:/Arcade Hub/}).click();
+  }
+});
+test("clock separates date and time in both time formats",async({page})=>{
+  await page.goto("/?app=settings");
+  const clock=page.locator(".system-clock");
+  for(const checked of [false,true]){
+    await page.getByLabel("24-hour clock").setChecked(checked);
+    const date=await clock.locator(".clock-date").boundingBox();
+    const time=await clock.locator("b").boundingBox();
+    expect(time.x).toBeGreaterThan(date.x+date.width);
+  }
+});

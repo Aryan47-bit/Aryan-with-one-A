@@ -10,6 +10,9 @@ export const registry = {
   },
   help: { title: "Help", keywords: "guide shortcuts keyboard" },
   notes: { title: "Notes", keywords: "text scratchpad" },
+  home: { title: "Home", keywords: "files explorer vfs folders" },
+  console: { title: "Console", keywords: "terminal shell commands" },
+  arcade: { title: "Arcade", keywords: "games solitaire 2048 ludo minesweeper" },
 } as const;
 export type Id = keyof typeof registry;
 export const ids = Object.keys(registry) as Id[];

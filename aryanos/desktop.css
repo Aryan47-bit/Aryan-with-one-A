@@ -786,3 +786,11 @@ dialog.windowMenu {
   -webkit-user-select: none;
   -webkit-user-drag: none;
 }
+.os{--canvas:var(--base);--text:var(--ink);--border:var(--line);--accent:var(--green);--surface2:var(--bar);--error:#ff9c91;font-family:"Segoe UI Variable Text","Segoe UI","IBM Plex Sans",system-ui,sans-serif}
+.paper{--error:#942e2e}
+header,footer,.title,.hint,.menuContent h3{font-family:inherit;letter-spacing:normal}
+.title b,.brand,.program,h1,h2,h3{font-weight:600}
+.system-clock{display:inline-flex;align-items:center;gap:.65rem;flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.system-clock b{font-weight:600}.clock-date{padding-right:.65rem;border-right:1px solid var(--line)}
+@media(max-width:900px){.system-clock .clock-date{display:none}}
+@media(max-width:410px){header .system-clock{display:none}}
