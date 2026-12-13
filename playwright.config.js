@@ -1,4 +1,4 @@
-﻿export default {
+export default {
   testMatch: "*.spec.js",
   timeout: 90000,
   workers: 1,
@@ -15,7 +15,9 @@
       ...(browserName === "chromium"
         ? {
             channel: "chromium",
-            launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+            launchOptions: {
+              args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+            },
           }
         : {}),
     },

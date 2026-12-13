@@ -26,6 +26,24 @@ function staticRoutes(server) {
     next();
   });
 }
+const apiProxy = {
+  "/api": {
+    target: "http://127.0.0.1:8787",
+    configure(proxy) {
+      proxy.on("error", (_err, _req, res) => {
+        if ("writeHead" in res && !res.headersSent) {
+          res.writeHead(503, { "Content-Type": "application/json" });
+          res.end(
+            JSON.stringify({
+              available: false,
+              reason: "C++ runner service offline.",
+            }),
+          );
+        }
+      });
+    },
+  },
+};
 export default defineConfig({
   plugins: [
     {
@@ -39,13 +57,9 @@ export default defineConfig({
   build: { outDir: "../aryanos-dist", emptyOutDir: true },
   server: {
     fs: { allow: ["."] },
-    proxy: {
-      "/api": "http://127.0.0.1:8787",
-    },
+    proxy: apiProxy,
   },
   preview: {
-    proxy: {
-      "/api": "http://127.0.0.1:8787",
-    },
+    proxy: apiProxy,
   },
 });
