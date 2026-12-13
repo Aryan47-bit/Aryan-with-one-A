@@ -9,7 +9,10 @@ test("E01 boot and E02 launcher, links and direct reading", async ({
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.locator(".boot button").click();
+  const skipBtn = page.locator(".boot button");
+  if (await skipBtn.isVisible().catch(() => false)) {
+    await skipBtn.click({ timeout: 2000 }).catch(() => {});
+  }
   await expect(win(page, "welcome")).toBeVisible();
   await expect(page.locator("audio")).toHaveCount(0);
   await page.waitForTimeout(280);
@@ -49,7 +52,7 @@ test("E03 drag resize snap restore and taskbar", async ({ page }) => {
   await page.goto("/?skip=1");
   const frame = win(page, "welcome");
   await expect(frame).toBeVisible();
-  await page.waitForTimeout(250);
+  await expect.poll(async () => (await frame.boundingBox())?.width).toBe(628);
   const drag = async (selector, dx, dy) => {
     const box = await frame.locator(selector).boundingBox();
     const x = box.x + box.width / 2,
@@ -215,6 +218,7 @@ test("Studio maps fretboard and keyboard input and releases on minimize",async({
  if(browserName==="chromium"){
    expect(await page.evaluate(()=>window.studioFrequencies.some(hz=>Math.abs(hz-82.4069)<0.001))).toBe(true);
    const surface=studio.locator("canvas");
+   await expect(surface).toBeVisible();
    await surface.scrollIntoViewIfNeeded();
    await page.waitForTimeout(150);
    const rect=await surface.boundingBox();

@@ -246,6 +246,7 @@ export default function Stage({
     canvas.addEventListener("webglcontextrestored", restore);
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
+    draw();
 
     return () => {
       clear();
