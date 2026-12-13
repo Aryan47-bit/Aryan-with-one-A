@@ -1,16 +1,11 @@
 ﻿import { pitch } from "./music";
 type Voice = { end: () => void; channel: number; id: string };
 const voices = new Set<Voice>();
-let ctx: AudioContext,
-  master: GainNode,
-  inst: GainNode,
-  bed: GainNode,
-  noise: AudioBuffer,
-  timer = 0;
-export const mix = [0.7, 0.7, 0.7, 0.7];
+let ctx: AudioContext, master: GainNode, inst: GainNode, noise: AudioBuffer;
+export const mix = [0.3, 0.7, 0.7];
 export function levels() {
   if (ctx)
-    [master, inst, bed].forEach((g, i) =>
+    [master, inst].forEach((g, i) =>
       g.gain.setTargetAtTime(mix[i], ctx.currentTime, 0.012),
     );
 }
@@ -20,9 +15,7 @@ export function unlock() {
     const limiter = ctx.createDynamicsCompressor();
     master = ctx.createGain();
     inst = ctx.createGain();
-    bed = ctx.createGain();
     inst.connect(master);
-    bed.connect(master);
     master.connect(limiter).connect(ctx.destination);
     noise = ctx.createBuffer(1, 2 * ctx.sampleRate, ctx.sampleRate);
     const samples = noise.getChannelData(0);
@@ -33,12 +26,7 @@ export function unlock() {
 }
 export function stop(id?: string) {
   for (const v of voices)
-    if (
-      id === undefined ||
-      v.id === id ||
-      (id === "instruments" && v.id !== "bed")
-    )
-      v.end();
+    if (id === undefined || v.id === id || id === "instruments") v.end();
 }
 export function hit(
   k: number,
@@ -64,7 +52,7 @@ export function hit(
     : [3, 6, 0, 90, 1.8][k];
   const out = ctx.createGain(),
     env = ctx.createGain();
-  env.connect(out).connect(k === 4 ? bed : inst);
+  env.connect(out).connect(inst);
   const sources: AudioScheduledSourceNode[] = [];
   function tone(
     freq: number,
@@ -113,10 +101,7 @@ export function hit(
   }
   env.gain
     .setValueAtTime(0, time)
-    .linearRampToValueAtTime(
-      k === 4 ? 0.056 : 0.22 * mix[3],
-      time + (k === 3 ? 0.045 : 0.004),
-    );
+    .linearRampToValueAtTime(0.22 * mix[2], time + (k === 3 ? 0.045 : 0.004));
   if (k !== 3) env.gain.exponentialRampToValueAtTime(0.0001, time + life);
   const voice = {
     channel,
@@ -133,23 +118,4 @@ export function hit(
     s.start(time);
     s.stop(time + life + 0.02);
   }
-}
-export function backing(on: boolean) {
-  clearInterval(timer);
-  stop("bed");
-  if (!on) return;
-  let i = 0,
-    next = ctx.currentTime;
-  const phrase = [
-    45, 64, 71, 60, 41, 60, 67, 69, 48, 67, 74, 64, 43, 62, 69, 59,
-  ];
-  function fill() {
-    next = Math.max(next, ctx.currentTime);
-    while (next < ctx.currentTime + 0.14) {
-      hit(4, phrase[i++ % 16], "bed", 9, next - ctx.currentTime);
-      next += 0.32;
-    }
-  }
-  fill();
-  timer = window.setInterval(fill, 50);
 }

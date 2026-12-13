@@ -1,5 +1,6 @@
-{
+﻿{
   "compilerOptions": {
+    "jsx": "react-jsx",
     "strict": true,
     "module": "esnext",
     "target": "es2023",
@@ -8,5 +9,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "aryanos/**/*.ts", "aryanos/**/*.tsx"]
 }

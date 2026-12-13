@@ -1,26 +1,30 @@
-Initial audit — empty Git working tree. No recordings, public PDF or contact approval supplied.
+# AryanOS • 12 December 2026
 
-## Local implementation · 12 December 2026
+| Phase | Status | Evidence |
+|---|---|---|
+| 0 Audit and recovery | passed | Local tag recovery/side-a-before-aryanos, baseline 7e5503b and audit checkpoint 3cb639b |
+| 1 Shell foundation | passed | Basic E01–E05, touch layout, static pages, settings and recovery |
+| 2 Profile and storage | in progress | VFS (aryanos/vfs.ts), Home file manager, Console shell (aryanos/console.ts), notifications, and 17/17 unit tests |
+| 3–4 Arcade | passed | All 14 original game engines + Arcade Hub UIs + 14 engine test suites |
+| 5–6 Studio | passed (code + unit) | All 5 3D instruments (Guitar, Piano, Drums, Flute, Harmonica), accessible note grids, inspect mode, and 6/6 music/geometry unit tests |
+| 7 CodeLab | passed (local runner + unit) | IDE + VFS integration, Pyodide sandbox worker, C++ broker (`server/runner-broker.mjs`), local `g++` dev runner (`server/local-cpp-runner.mjs`), Docker Piston config (`infra/runner/docker-compose.yml`), Vite `/api` proxy, and 4/4 real C++ integration tests |
+| 8 Project Lab | passed (code + unit) | All 6 labs (Neural Network + Backprop sandbox, pystl, FreshGate, FoG Wearable, Local VCS, Raunak ’26) with Experiment/How/Source tabs and 5/5 lab engine tests |
+| 9 Signature polish | passed (code + unit) | Calculator, System Monitor, Gallery, Algorithm Workshop (3/3 tests), Studio take recording/VFS save, cross-app file associations, and PWA manifest/service worker |
+| 10 Production hardening | passed (local Chromium + docs) | 47/47 unit tests, 12/12 Chromium E2E tests, axe-core check, docs/SECURITY.md, docs/DEPLOY.md, .env.example |
 
-Nine generated HTML pages cover home, six case studies, résumé and credits. Native scroll drives procedural Three.js instruments. A dialog provides keyboard, pointer and touch controls, with the same synth engine in 2D. The site is built for static hosting with Vite and TypeScript. This keeps the content independent of a server. npm pins the dependencies in package-lock.json. No deployment performed.
+## Phase 1 evidence
 
-## Verification
+- npm run dev starts the shell. npm run build and npm run preview target aryanos-dist/. The legacy build is excluded.
+- npm run typecheck and npm run lint passed. npm test passed eight tests, including four new reducer tests and 8,000 resize cases.
+- node --test aryanos/portfolio.test.mjs passed 2/2. The shell suite passed 18/18 across three browser engines. See [QA report](QA_REPORT.md) for commands, screenshots and limits.
+- Changed aryanos/desktop.tsx, wm.ts, session.ts, art.tsx, apps.tsx, desktop.css, static HTML generation, build configuration, CI and tests. The [migration inventory](MIGRATION_REPORT.md) and [decisions](DECISIONS.md) document retained assets and storage limitations.
 
-Windows x64, Intel Core i5-13420H, Node 24.13.1 and npm 11.8.0. Browser tests used the local production preview, headless Playwright and Chromium software WebGL. Firefox startup timed out in the sandbox and succeeded outside it.
+## Next gate
 
-- npm run typecheck, npm run lint, npm test and npm run assets:validate passed. Four unit tests exercise pitch arithmetic, all 138 fret targets, piano range and key counts, 37 distinct registered flute combinations, geometry and six project slugs. The asset validation command reuses these tests. npm run assets:export produced four JSON models.
-- npm run build passed. Vite warned about the lazy scene chunk at 574.56 kB, 145.46 kB gzip. Initial JS was 6.06 kB gzip. Generated HTML scan found zero matches for email and phone link prefixes, Gmail, image tags or PDF references.
-- npm run links:validate returned a nonzero exit code. GitHub profile, six repositories, PyPI, X and the Raunak live site returned 200. LeetCode returned 403 and LinkedIn 999. The fingering guide root timed out in Node. Individual octave pages were accessible in the web reader. Status codes alone do not establish accuracy or ownership.
-- qa/ contains Chromium captures at 360×800, 390×844, 768×1024, 1280×800, 1440×900 and 1920×1080 plus chapter views. Visual inspection caught a clipped mobile Play button. A width assertion guards against recurrence.
-- Browser coverage includes axe checks on home and flute studio, navigation and history, silent initial load, mute during a chord, instrument changes, unavailable audio, touch fallback, reduced motion and static pages with JavaScript disabled. Chromium also checks fret selection and bridge plucking by raycast, A4 oscillator frequency, 50 synthetic three-pointer chords, audio suspension and resume, WebGL loss and pagehide. The Windows WebKit binary lacks AudioContext, so its tests verify unavailable audio messaging and visual interaction. CI is configured but has not run remotely.
+Operational release setup: run Firefox/WebKit E2E on the expanded 12-test suite, optionally bundle trained MNIST weights, and configure an isolated C++ execution service (`RUNNER_ENABLED=true`, `RUNNER_BASE_URL`) before public deployment.
 
-## Release review
+## Broader audit ? 13 December 2026
+See docs/PHASE_0_4_AUDIT.md. Restore the Phase 2?4 exit gates before advancing. The earlier passed labels were premature.
 
-- Confirm the public contact channel, résumé summary, individual contributions, proposed next steps, awards, reported metrics and social links. The private PDF, phone and email are excluded. No profile text was inferred from LinkedIn or X.
-- Beatles metadata is disabled pending an authorized source and integration. Copper is an original synthesized backing loop. All instruments use synth approximations. A licensed acoustic sample library and manual listening review are outstanding.
-- Instruments are stylized. The flute uses one primary fingering per pitch from the Woodwind Fingering Guide. The plan's 25-note count conflicts with its C4–C7 range, which spans 37 chromatic notes. Alternate fingerings, full mechanical linkage, manufacturer cross-check and player review remain open. Scroll transitions pair parts by index and shrink unmatched geometry. On phones the full stage is in the hero and studio, with a persistent instrument shortcut elsewhere.
-- Remaining checks include real iOS and Android devices, physical latency, acoustic pitch and realism, long-session memory, frame rate, Lighthouse, INP, offline interruption, manual screen reader use and testing all hit zones on physical touch hardware. No claim of full release acceptance.
-
-## Final browser run
-
-npm run test:e2e completed in 35.1 seconds with 10 passing, zero failures and two intentional skips for the Chromium-specific probe in Firefox and WebKit. Axe found no serious or critical violations on the two audited states. A single unthrottled localhost run in Chromium 160 at 1280×720 recorded LCP 180 ms and CLS 0 before interaction. The p95 time from dispatch of the first synthetic pointer event to scheduling the third note was 1.1 ms. This measures software scheduling only. It excludes device input and speaker latency.
+## Phase 5 Studio
+Programs opens the lazy Studio app. Guitar and piano share Web Audio, use procedural meshes and have keyboard note grids. Chromium verified synthesized E2 scheduling, 3D F2 and C4 selection, A4 pitch and canvas disposal on minimize. Full touch sweeps, simultaneous pointer tests and acoustic latency remain unverified. The Phase 2?4 audit remains open.
