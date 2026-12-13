@@ -7,6 +7,8 @@ export interface ConsoleContext {
   cwd: string;
   setCwd: (path: string) => void;
   openApp: (id: Id, fileId?: string) => void;
+  closeApp?: (id: Id) => void;
+  listWindows?: () => Array<{ id: Id; space: number; mode: string; min: boolean }>;
   setTheme: (theme: "phosphor" | "paper") => void;
   setWorkspace: (index: number) => void;
   history: string[];
@@ -130,13 +132,38 @@ export function runCommand(raw: string, ctx: ConsoleContext): string {
 
   switch (cmd) {
     case "help":
+    case "man":
       return [
         "AryanOS Virtual Console (simulated environment, not a host shell)",
-        "Commands: help, clear, history, whoami, uname, date, pwd, ls, cd, cat,",
-        "          mkdir, touch, mv, cp, rm, open <app|file>, apps, projects,",
-        "          about, resume, contact, theme <phosphor|paper>, workspace <1-4>,",
-        "          echo, calc <expr>, fortune, credits",
+        "Commands: help, man, clear, history, whoami, uname, date, uptime, pwd, ls,",
+        "          cd, cat, mkdir, touch, mv, cp, rm, open <app|file>, apps, projects,",
+        "          about, resume, contact, game, studio, lab, ps, top, kill <app>,",
+        "          theme <phosphor|paper>, workspace <1-4>, echo, calc <expr>, fortune, credits",
       ].join("\n");
+    case "uptime":
+      return `Session active · ${new Date().toLocaleTimeString()}`;
+    case "ps":
+    case "top": {
+      const wins = ctx.listWindows?.() ?? [];
+      if (wins.length === 0) return "No open application windows.";
+      return wins
+        .map((w) => `${w.id.padEnd(14)} ws=${w.space + 1} ${w.min ? "minimized" : w.mode}`)
+        .join("\n");
+    }
+    case "kill": {
+      if (!rest[0] || !valid(rest[0])) return "Usage: kill <app-id>";
+      ctx.closeApp?.(rest[0]);
+      return `Closed ${registry[rest[0]].title}.`;
+    }
+    case "game":
+      ctx.openApp("arcade");
+      return "Opening Arcade...";
+    case "studio":
+      ctx.openApp("studio");
+      return "Opening Studio...";
+    case "lab":
+      ctx.openApp("project-lab");
+      return "Opening Project Lab...";
     case "clear":
       ctx.clear();
       return "";
@@ -299,7 +326,7 @@ export function runCommand(raw: string, ctx: ConsoleContext): string {
     case "fortune":
       return FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
     case "credits":
-      return "AryanOS 1.0.0 — Built with React, TypeScript, Vite, Zustand, Lucide, IBM Plex.";
+      return "AryanOS 1.0.0 — Built with React, TypeScript, Vite, Zustand, Lucide, Space Grotesk, JetBrains Mono.";
     default:
       return `${cmd}: command not found. Type 'help' for available commands.`;
   }

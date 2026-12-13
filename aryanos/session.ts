@@ -1,3 +1,4 @@
+import {animateExit,systemSound} from "./system-feedback";
 import { create } from "zustand";
 import { initial, reduce, restore, valid, type State, type Id } from "./wm";
 import { VirtualFileSystem, type VfsNode } from "./vfs";
@@ -8,6 +9,7 @@ const defaults = {
   theme: "phosphor",
   wall: true,
   time24: false,
+  sounds: false,
 };
 export type Prefs = typeof defaults;
 export type NotificationItem = {
@@ -49,10 +51,24 @@ export const useOS = create<Store>((set, get) => ({
   warning: "",
   vfs: new VirtualFileSystem(),
   vfsRev: 0,
-  activeNoteId: "welcome_note",
+  activeNoteId: "scratchpad",
   notifications: [],
   dnd: false,
-  dispatch: (a) => set((s) => ({ desk: reduce(s.desk, a) })),
+  dispatch: (action) => {
+    const {desk,prefs,dnd}=get();
+    const next=reduce(desk,action);
+    if(prefs.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+       ["close","min","hide"].includes(action.type)){
+      const frames=document.querySelectorAll<HTMLElement>(".window:not([hidden])");
+      for(const frame of frames){
+        if(action.type==="hide"||("id" in action&&frame.dataset.id===action.id))
+          animateExit(frame,action.type!=="close");
+      }
+    }
+    if(prefs.sounds&&!dnd&&navigator.userActivation?.hasBeenActive)
+      systemSound(action.type==="hide"?"min":action.type);
+    set({desk:next});
+  },
   settings: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
   edit: (draft) => set({ draft }),
   bumpVfs: () => set((s) => ({ vfsRev: s.vfsRev + 1 })),
@@ -62,6 +78,7 @@ export const useOS = create<Store>((set, get) => ({
   },
   notify: (title, body, appId) => {
     if (get().dnd) return;
+    if (get().prefs.sounds && navigator.userActivation?.hasBeenActive) systemSound("notice");
     const item: NotificationItem = {
       id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       title,
@@ -145,7 +162,7 @@ export async function boot() {
           [p.wall, p.time24, p.motion].some((x) => typeof x !== "boolean")
         )
           throw Error("invalid data");
-        useOS.setState({ desk, prefs: p, draft: data.draft });
+        useOS.setState({ desk, prefs: { ...defaults, ...p, sounds: p.sounds === true }, draft: data.draft });
       }
     } catch {
       db = undefined;

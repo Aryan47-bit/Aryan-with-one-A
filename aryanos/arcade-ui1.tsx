@@ -255,6 +255,9 @@ export function SolitaireView() {
     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
       <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
         <span>Moves: {state.moves}</span>
+        <button onClick={() => { setSelected(null); setState((s) => reduceSolitaire(s, { type: "reset", seed: Date.now() & 0xffff, drawCount: s.drawCount === 1 ? 3 : 1 })); }}>
+          Draw: {state.drawCount}
+        </button>
         <button onClick={() => { setSelected(null); setState((s) => reduceSolitaire(s, { type: "undo" })); }} disabled={!state.history.length}>
           Undo
         </button>
@@ -395,6 +398,15 @@ export function LudoView() {
         >
           Roll Dice
         </button>
+        <select
+          aria-label="Ludo Players"
+          value={state.playerCount}
+          onChange={(e) => setState(initialLudo(Date.now() & 0xffff, Number(e.target.value)))}
+        >
+          <option value={2}>2 Players</option>
+          <option value={3}>3 Players</option>
+          <option value={4}>4 Players</option>
+        </select>
         <button onClick={() => setState(initialLudo((Date.now() ^ 0x3333) & 0xffff, state.playerCount))}>
           Reset
         </button>

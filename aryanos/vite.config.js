@@ -37,5 +37,15 @@ export default defineConfig({
   root: "aryanos",
   publicDir: "generated",
   build: { outDir: "../aryanos-dist", emptyOutDir: true },
-  server: { fs: { allow: ["."] } },
+  server: {
+    fs: { allow: ["."] },
+    proxy: {
+      "/api": "http://127.0.0.1:8787",
+    },
+  },
+  preview: {
+    proxy: {
+      "/api": "http://127.0.0.1:8787",
+    },
+  },
 });

@@ -71,3 +71,24 @@ test("recursive copy and nested Trash cannot leak into exports", () => {
   fs.trash(folder.id);
   assert(!fs.exportUserBundle().files.some(f=>f.content==="private draft"));
 });
+
+test("backup import is atomic and rejects traversal",()=>{
+ const fs=new VirtualFileSystem();
+ const before=fs.snapshot();
+ assert.throws(()=>fs.importUserBundle({version:1,files:[
+ {path:"/home/guest/test.txt",content:"test",mime:"text/plain"},
+ {path:"/home/guest/../escape.txt",content:"bad",mime:"text/plain"}]}));
+ assert.deepEqual(fs.snapshot(),before);
+ fs.importUserBundle({version:1,files:[{path:"/home/guest/restored/test.txt",content:"test",mime:"text/plain"}]});
+ assert.equal(fs.read(fs.resolvePath("/home/guest/restored/test.txt").id),"test");
+});
+
+test("stored files reject cycles, duplicates and broken parents",()=>{
+ const fs=new VirtualFileSystem();
+ const folder=fs.create("guest","loop","dir");
+ const valid=fs.snapshot();
+ assert.throws(()=>new VirtualFileSystem([...valid,valid[0]]));
+ assert.throws(()=>new VirtualFileSystem(valid.map(n=>n.id===folder.id?{...n,parentId:n.id}:n)));
+ assert.throws(()=>new VirtualFileSystem(valid.map(n=>n.id===folder.id?{...n,parentId:"missing"}:n)));
+ assert.deepEqual(new VirtualFileSystem(valid).snapshot(),valid);
+});

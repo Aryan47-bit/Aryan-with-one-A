@@ -12,7 +12,13 @@ export const registry = {
   notes: { title: "Notes", keywords: "text scratchpad" },
   home: { title: "Home", keywords: "files explorer vfs folders" },
   console: { title: "Console", keywords: "terminal shell commands" },
+  studio: { title: "Studio", keywords: "music guitar piano instruments" },
   arcade: { title: "Arcade", keywords: "games solitaire 2048 ludo minesweeper" },
+  codelab: { title: "CodeLab", keywords: "python cpp compiler ide code" },
+  "project-lab": { title: "Project Lab", keywords: "neural network pystl freshgate fog vcs raunak algorithms" },
+  calculator: { title: "Calculator", keywords: "math trig hex binary calc" },
+  monitor: { title: "System Monitor", keywords: "tasks uptime storage windows" },
+  gallery: { title: "Gallery", keywords: "diagrams schematics projects" },
 } as const;
 export type Id = keyof typeof registry;
 export const ids = Object.keys(registry) as Id[];
@@ -98,8 +104,8 @@ export function reduce(s: State, a: Action): State {
   if (a.type === "close") return { ...s, windows: rest };
   if (!found && a.type === "open") {
     const { id, area } = a;
-    const width = id === "welcome" ? 628 : id === "contact" ? 450 : 650,
-      height = id === "welcome" ? 394 : id === "contact" ? 360 : 510;
+    const width = id === "welcome" ? 628 : id === "contact" ? 450 : id === "arcade" ? 930 : 650,
+      height = id === "welcome" ? 394 : id === "contact" ? 360 : id === "arcade" ? 720 : 510;
     const shift = (rest.filter((w) => w.space === s.space).length % 5) * 26;
     const rect = fit(
       {
@@ -142,12 +148,14 @@ export function restore(raw: string): State | null {
     if (
       s.version !== 1 ||
       !space(s.space) ||
-      !Array.isArray(s.windows) ||
-      s.windows.length > ids.length
+      !Array.isArray(s.windows)
     )
       return null;
     const seen = new Set();
-    const windows = s.windows.map(({ id, mode, rect, min, space: slot }) => {
+    // Older sessions may contain the retired Music Player window.
+    const retained = s.windows.filter(window => (window as {id: string})?.id !== "player");
+    if (retained.length > ids.length) return null;
+    const windows = retained.map(({ id, mode, rect, min, space: slot }) => {
       if (
         !valid(id) ||
         seen.has(id) ||

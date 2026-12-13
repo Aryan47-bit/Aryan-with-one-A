@@ -7,7 +7,7 @@ export function ConsoleApp() {
   const bumpVfs = useOS((s) => s.bumpVfs);
   const settings = useOS((s) => s.settings);
   const dispatch = useOS((s) => s.dispatch);
-  const openFileInNotes = useOS((s) => s.openFileInNotes);
+  const windows = useOS((s) => s.desk.windows);
 
   const [cwd, setCwd] = useState("/home/guest");
   const [input, setInput] = useState("");
@@ -43,9 +43,11 @@ export function ConsoleApp() {
       cwd,
       setCwd,
       openApp: (id, fileId) => {
-        if (fileId) openFileInNotes(fileId);
+        if (fileId) useOS.getState().openFileInNotes(fileId);
         else openApp(id);
       },
+      closeApp: (id) => dispatch({ type: "close", id }),
+      listWindows: () => windows,
       setTheme: (theme) => settings({ theme }),
       setWorkspace: (value) => dispatch({ type: "space", value }),
       history: nextHistory,
@@ -65,7 +67,7 @@ export function ConsoleApp() {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: "300px", fontFamily: "IBM Plex Mono, monospace" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: "300px", fontFamily: "var(--mono)" }}>
       <div
         role="log"
         aria-live="polite"

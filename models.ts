@@ -1,4 +1,4 @@
-﻿import * as T from "three";
+import * as T from "three";
 import { wire, piano, note, fluteKeys } from "./music.ts";
 export function models() {
   const gold = 0xdca453,
@@ -10,7 +10,7 @@ export function models() {
   const box = new T.BoxGeometry(),
     round = new T.CylinderGeometry(0.5, 0.5, 1, 40).rotateX(Math.PI / 2);
   const mats = new Map<number, T.MeshStandardMaterial>();
-  const banks = Array.from({ length: 4 }, () => [] as T.Mesh[]);
+  const banks = Array.from({ length: 5 }, () => [] as T.Mesh[]);
   let bank = banks[0];
   function add(
     c: number,
@@ -262,6 +262,7 @@ export function models() {
     }
   }
   add(silver, 0, -2.7, 0.9, 0.4, 0.74, 0.16, 0);
+  add(silver, -3.35, -2.6, 0.9, 0.34, 0.68, 0.14, 5);
   bank = banks[3];
   add(silver, 0, 0, 0, 0.43, 0.43, 9, -2, round).rotation.y = Math.PI / 2;
   for (const x of [-4.5, -2.05, -1.88, 2.71, 2.9, 4.48])
@@ -279,5 +280,17 @@ export function models() {
     add(silver, x, y, 0.35, 0.48, 0.46, 0.09, 100 + i, round).name = key;
     add(i === 0 ? gold : silver, x, y, 0.43, 0.35, 0.34, 0.1, 100 + i, round);
   });
+  bank = banks[4];
+  // 10-hole C Richter diatonic harmonica: comb + cover plates + 20 blow/draw hit regions
+  add(wood, 0, 0, -0.05, 8.2, 1.55, 0.72, -1);
+  add(silver, 0, 0.56, 0.08, 8.35, 0.45, 0.84, -1);
+  add(silver, 0, -0.56, 0.08, 8.35, 0.45, 0.84, -1);
+  for (let h = 0; h < 10; h++) {
+    const x = (h - 4.5) * 0.76;
+    // Upper half: blow (id 0..9)
+    add(gold, x, 0.23, 0.34, 0.64, 0.38, 0.16, h);
+    // Lower half: draw (id 10..19)
+    add(0x4b7f60, x, -0.23, 0.34, 0.64, 0.38, 0.16, 10 + h);
+  }
   return { banks, targets };
 }

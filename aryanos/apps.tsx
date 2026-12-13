@@ -1,3 +1,4 @@
+import {systemSound} from "./system-feedback";
 import { useState } from "react";
 import { ArrowUpRight, ArrowRight, FolderOpen, FileText } from "lucide-react";
 import { education, sections, projects, links } from "../profile";
@@ -5,7 +6,13 @@ import { Computer } from "./art";
 import { openApp, useOS } from "./session";
 import { HomeApp } from "./home-app";
 import { ConsoleApp } from "./console-app";
+import { lazy, Suspense } from "react";
 import { ArcadeApp } from "./arcade-app";
+import { CodeLabApp } from "./codelab-app";
+import { ProjectLabApp } from "./project-lab-app";
+import { CalculatorApp } from "./calculator-app";
+import { MonitorApp } from "./monitor-app";
+import { GalleryApp } from "./gallery-app";
 import type { Id } from "./wm";
 function Profile() {
   return (
@@ -60,7 +67,10 @@ function Projects() {
           <p>{p.problem}</p>
           <p>{p.body}</p>
           <p>{p.evidence}</p>
-          <a href={"/projects/" + p.slug + "/"}>Read case study ↗</a>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+            <a href={"/projects/" + p.slug + "/"}>Read case study ↗</a>
+            <button onClick={() => openApp("project-lab")}>Open in Project Lab</button>
+          </div>
         </details>
       ))}
     </>
@@ -78,13 +88,14 @@ function Settings() {
           value={p.theme}
           onChange={(e) => set({ theme: e.target.value })}
         >
-          <option value="phosphor">Phosphor</option>
-          <option value="paper">Paper terminal</option>
+          <option value="phosphor">Cobalt Night (Blue / Black)</option>
+          <option value="paper">Paper Blue</option>
         </select>
       </label>
       {(
         [
           ["motion", "Motion"],
+          ["sounds", "System sounds"],
           ["wall", "Landscape wallpaper"],
           ["time24", "24-hour clock"],
         ] as const
@@ -94,7 +105,10 @@ function Settings() {
           <input
             type="checkbox"
             checked={p[key]}
-            onChange={(e) => set({ [key]: e.target.checked })}
+            onChange={(e) => {
+              set({ [key]: e.target.checked });
+              if(key==="sounds"&&e.target.checked&&!useOS.getState().dnd)systemSound("menu");
+            }}
           />
         </label>
       ))}
@@ -129,28 +143,74 @@ function Settings() {
   );
 }
 function Notes() {
-  const text = useOS((s) => s.draft),
-    edit = useOS((s) => s.edit);
+  const text = useOS((s) => s.draft);
+  const edit = useOS((s) => s.edit);
+  const vfs = useOS((s) => s.vfs);
+  useOS((s) => s.vfsRev);
+  const bumpVfs = useOS((s) => s.bumpVfs);
+  const activeNoteId = useOS((s) => s.activeNoteId);
+  const openFileInNotes = useOS((s) => s.openFileInNotes);
+  const notify = useOS((s) => s.notify);
+
+  const node = activeNoteId !== "scratchpad" ? vfs.get(activeNoteId) : undefined;
+  const isVfs = Boolean(node && node.kind === "file");
+  const currentText = isVfs && node ? vfs.read(node.id) : text;
+  const writableFiles = vfs
+    .snapshot()
+    .filter((n) => n.kind === "file" && !n.readonly && n.parentId !== "trash");
+
   return (
     <>
-      <h2>Scratchpad</h2>
-      <p>One local draft · export a copy before clearing browser storage.</p>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+        <h2 style={{ margin: 0 }}>{isVfs && node ? node.name : "Scratchpad"}</h2>
+        <select
+          aria-label="Select note"
+          value={isVfs && node ? node.id : "scratchpad"}
+          onChange={(e) => openFileInNotes(e.target.value)}
+        >
+          <option value="scratchpad">Scratchpad (Session Draft)</option>
+          {writableFiles.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p>
+        {isVfs && node
+          ? `${vfs.getPath(node.id)}${node.readonly ? " (read-only)" : " · autosaved to VFS"}`
+          : "One local draft · export a copy before clearing browser storage."}
+      </p>
       <textarea
         aria-label="Draft"
         rows={10}
-        value={text}
+        value={currentText}
+        readOnly={Boolean(node?.readonly)}
         maxLength={50000}
-        onChange={(e) => edit(e.target.value)}
+        onChange={(e) => {
+          const val = e.target.value;
+          if (isVfs && node && !node.readonly) {
+            try {
+              vfs.write(node.id, val, node.revision);
+              bumpVfs();
+            } catch {
+              /* ignore revision race */
+            }
+          } else {
+            edit(val);
+          }
+        }}
       />
       <button
         onClick={() => {
           const a = document.createElement("a");
-          a.download = "Note.txt";
+          a.download = isVfs && node ? node.name : "Note.txt";
           a.href = URL.createObjectURL(
-            new Blob([text], { type: "text/plain" }),
+            new Blob([currentText], { type: "text/plain" }),
           );
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          notify("Exported note", a.download, "notes");
         }}
       >
         Export text
@@ -158,6 +218,7 @@ function Notes() {
     </>
   );
 }
+const Studio = lazy(() => import("./studio"));
 export default function App({ id }: { id: Id }) {
   switch (id) {
     case "welcome":
@@ -231,8 +292,19 @@ export default function App({ id }: { id: Id }) {
       return <HomeApp />;
     case "console":
       return <ConsoleApp />;
+    case "studio": return <Suspense fallback={<p>Opening Studio?</p>}><Studio /></Suspense>;
     case "arcade":
       return <ArcadeApp />;
+    case "codelab":
+      return <CodeLabApp />;
+    case "project-lab":
+      return <ProjectLabApp />;
+    case "calculator":
+      return <CalculatorApp />;
+    case "monitor":
+      return <MonitorApp />;
+    case "gallery":
+      return <GalleryApp />;
     case "help":
       return (
         <>

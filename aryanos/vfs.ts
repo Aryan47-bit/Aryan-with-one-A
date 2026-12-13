@@ -71,6 +71,38 @@ export class VirtualFileSystem {
   constructor(initialNodes?: VfsNode[], onPersist?: (nodes: VfsNode[]) => void) {
     this.onPersist = onPersist;
     if (initialNodes && initialNodes.length > 0) {
+      const ids = new Set<string>();
+      const siblings = new Set<string>();
+      let bytes = 0;
+      for (const node of initialNodes) {
+        if (!node || typeof node.id !== "string" || ids.has(node.id) ||
+            !["file","dir"].includes(node.kind) || typeof node.readonly !== "boolean" ||
+            !Number.isInteger(node.revision) || node.revision < 1 ||
+            !Number.isFinite(node.bytes) || node.bytes < 0) throw new Error("Invalid filesystem snapshot.");
+        if (node.id !== "root") validateName(node.name);
+        const key = JSON.stringify([node.parentId,node.name]);
+        if (siblings.has(key)) throw new Error("Duplicate sibling name.");
+        siblings.add(key); ids.add(node.id);
+        if (node.kind === "file") {
+          if (typeof node.content !== "string" || byteLength(node.content) !== node.bytes ||
+              node.bytes > VFS_LIMITS.maxFileBytes) throw new Error("Invalid stored file.");
+          if (!node.readonly) bytes += node.bytes;
+        }
+      }
+      if (bytes > VFS_LIMITS.maxTotalBytes) throw new Error("Stored files exceed quota.");
+      const byId = new Map(initialNodes.map(node => [node.id,node]));
+      if (byId.get("root")?.parentId !== null) throw new Error("Missing virtual root.");
+      for (const node of initialNodes) {
+        const visited = new Set<string>();
+        let current: VfsNode | undefined = node;
+        while (current && current.id !== "root") {
+          if (visited.has(current.id)) throw new Error("Circular filesystem.");
+          visited.add(current.id);
+          const parent: VfsNode | undefined = byId.get(current.parentId!);
+          if (!parent || parent.kind !== "dir") throw new Error("Missing parent directory.");
+          current = parent;
+        }
+      }
       for (const n of initialNodes) {
         this.nodes.set(n.id, { ...n });
         const num = Number(n.id.replace("n_", ""));
@@ -515,5 +547,28 @@ export class VirtualFileSystem {
       }
     }
     return { version: 1, exportedAt: Date.now(), files };
+  }
+
+  importUserBundle(value: unknown): number {
+    if (!value || typeof value !== "object") throw new Error("Invalid backup.");
+    const bundle = value as { version?: unknown; files?: unknown };
+    if (bundle.version !== 1 || !Array.isArray(bundle.files) || bundle.files.length > VFS_LIMITS.maxImportFiles) throw new Error("Unsupported backup or too many files.");
+    const staged = new VirtualFileSystem(this.snapshot());
+    for (const entry of bundle.files) {
+      if (!entry || typeof entry.path !== "string" || typeof entry.content !== "string" || typeof entry.mime !== "string") throw new Error("Invalid file entry.");
+      if (!entry.path.startsWith("/home/guest/")) throw new Error("Backup path must be inside Home.");
+      const parts = entry.path.slice("/home/guest/".length).split("/").map(validateName);
+      let parent = staged.resolvePath("/home/guest")!;
+      for (const part of parts.slice(0,-1)) {
+        const found = staged.list(parent.id).find(node => node.name === part);
+        if (found && found.kind !== "dir") throw new Error("Folder conflicts with a file.");
+        parent = found ?? staged.create(parent.id,part,"dir");
+      }
+      staged.create(parent.id,parts.at(-1)!,"file",entry.content,entry.mime);
+    }
+    this.nodes = staged.nodes;
+    this.nextId = staged.nextId;
+    this.persist();
+    return bundle.files.length;
   }
 }

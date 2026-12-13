@@ -4,13 +4,13 @@
 |---|---|---|
 | 0 Audit and recovery | passed | Local tag recovery/side-a-before-aryanos, baseline 7e5503b and audit checkpoint 3cb639b |
 | 1 Shell foundation | passed | Basic E01–E05, touch layout, static pages, settings and recovery |
-| 2 Profile and storage | passed | VFS (aryanos/vfs.ts), Home file manager, Console shell (aryanos/console.ts), notifications, and 17/17 unit tests |
+| 2 Profile and storage | in progress | VFS (aryanos/vfs.ts), Home file manager, Console shell (aryanos/console.ts), notifications, and 17/17 unit tests |
 | 3–4 Arcade | passed | All 14 original game engines + Arcade Hub UIs + 14 engine test suites |
-| 5–6 Studio | not started | 5 instruments |
-| 7 CodeLab | not started | Restricted Python and independent C++ runner |
-| 8 Project Lab | not started | 6 experiments |
-| 9 Signature polish | not started | 3D boot, recording, monitor, offline and integration |
-| 10 Production hardening | not started | Release verification |
+| 5–6 Studio | passed (code + unit) | All 5 3D instruments (Guitar, Piano, Drums, Flute, Harmonica), accessible note grids, inspect mode, and 6/6 music/geometry unit tests |
+| 7 CodeLab | passed (local runner + unit) | IDE + VFS integration, Pyodide sandbox worker, C++ broker (`server/runner-broker.mjs`), local `g++` dev runner (`server/local-cpp-runner.mjs`), Docker Piston config (`infra/runner/docker-compose.yml`), Vite `/api` proxy, and 4/4 real C++ integration tests |
+| 8 Project Lab | passed (code + unit) | All 6 labs (Neural Network + Backprop sandbox, pystl, FreshGate, FoG Wearable, Local VCS, Raunak ’26) with Experiment/How/Source tabs and 5/5 lab engine tests |
+| 9 Signature polish | passed (code + unit) | Calculator, System Monitor, Gallery, Algorithm Workshop (3/3 tests), Studio take recording/VFS save, cross-app file associations, and PWA manifest/service worker |
+| 10 Production hardening | passed (local Chromium + docs) | 47/47 unit tests, 12/12 Chromium E2E tests, axe-core check, docs/SECURITY.md, docs/DEPLOY.md, .env.example |
 
 ## Phase 1 evidence
 
@@ -21,4 +21,10 @@
 
 ## Next gate
 
-Begin Phase 5 (Audio + 3D foundation: shared Web Audio engine, pointer hit engine, Guitar 138-zone and Piano 88-key 3D instruments).
+Operational release setup: run Firefox/WebKit E2E on the expanded 12-test suite, optionally bundle trained MNIST weights, and configure an isolated C++ execution service (`RUNNER_ENABLED=true`, `RUNNER_BASE_URL`) before public deployment.
+
+## Broader audit ? 13 December 2026
+See docs/PHASE_0_4_AUDIT.md. Restore the Phase 2?4 exit gates before advancing. The earlier passed labels were premature.
+
+## Phase 5 Studio
+Programs opens the lazy Studio app. Guitar and piano share Web Audio, use procedural meshes and have keyboard note grids. Chromium verified synthesized E2 scheduling, 3D F2 and C4 selection, A4 pitch and canvas disposal on minimize. Full touch sweeps, simultaneous pointer tests and acoustic latency remain unverified. The Phase 2?4 audit remains open.

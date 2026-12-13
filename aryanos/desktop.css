@@ -115,32 +115,33 @@ details[open] summary {
   margin-bottom: 14px;
 }
 .os {
-  --base: #101713;
-  --surface: #17211b;
-  --bar: #202e25;
-  --line: #43574a;
-  --green: #a1ebb0;
-  --ink: #e9eee0;
-  --muted: #b0bfb2;
-  --amber: #f2bb72;
-  --hover: #304437;
-  --mono: "IBM Plex Mono", monospace;
+  --base: #070a12;
+  --surface: #0e1422;
+  --bar: #151f33;
+  --line: #273b5e;
+  --green: #58b4ff;
+  --ink: #ecf2ff;
+  --muted: #93a7ca;
+  --amber: #ff8a3d;
+  --hover: #1d2d4a;
+  --mono: "JetBrains Mono", monospace;
   background: var(--base);
   color: var(--ink);
   font:
-    16px/1.4 "IBM Plex Sans",
+    16px/1.42 "Space Grotesk",
+    system-ui,
     sans-serif;
 }
 .paper {
-  --base: #edeadb;
-  --surface: #f9f5e8;
-  --bar: #dfdfcf;
-  --line: #8c9d89;
-  --green: #1c5832;
-  --ink: #18261c;
-  --muted: #465646;
-  --amber: #854a11;
-  --hover: #ced9c3;
+  --base: #edf2fa;
+  --surface: #f7faff;
+  --bar: #dce6f5;
+  --line: #8ca2c4;
+  --green: #175cd3;
+  --ink: #0c1526;
+  --muted: #455978;
+  --amber: #d95d14;
+  --hover: #ceddf5;
 }
 .shell {
   display: grid;
@@ -170,7 +171,7 @@ header a svg,
   width: 15px;
 }
 .brand {
-  font: 600 18px "IBM Plex Sans";
+  font: 700 18px "Space Grotesk", system-ui, sans-serif;
   padding-left: 0;
 }
 .brand strong {
@@ -213,7 +214,7 @@ main {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #122820;
+  background: #080d18;
 }
 .terrain {
   position: absolute;
@@ -251,8 +252,8 @@ main {
 }
 .shortcuts button[aria-pressed="true"],
 .shortcuts button:hover {
-  border-color: #91d5a979;
-  background: #6da78932;
+  border-color: #58b4ff88;
+  background: #2b6cb038;
 }
 .icon {
   color: var(--green);
@@ -266,19 +267,21 @@ main {
   width: 42px;
   height: 42px;
   stroke-width: 1.55;
-  color: #a5eeb3;
-  fill: #224735;
-  filter: drop-shadow(1px 3px 0 #071711);
+  color: #7cc4ff;
+  fill: #132847;
+  filter: drop-shadow(1px 3px 0 #040812);
 }
 .shortcuts .projects,
-.shortcuts .contact {
-  color: #ffd18a;
-  fill: #785238;
+.shortcuts .contact,
+.shortcuts .codelab {
+  color: #ff9c59;
+  fill: #4f2612;
 }
 .shortcuts .resume,
-.shortcuts .settings {
-  color: #e2e4c6;
-  fill: #49584a;
+.shortcuts .settings,
+.shortcuts .studio {
+  color: #dbe8ff;
+  fill: #243759;
 }
 .window {
   position: absolute;
@@ -786,7 +789,7 @@ dialog.windowMenu {
   -webkit-user-select: none;
   -webkit-user-drag: none;
 }
-.os{--canvas:var(--base);--text:var(--ink);--border:var(--line);--accent:var(--green);--surface2:var(--bar);--error:#ff9c91;font-family:"Segoe UI Variable Text","Segoe UI","IBM Plex Sans",system-ui,sans-serif}
+.os{--canvas:var(--base);--text:var(--ink);--border:var(--line);--accent:var(--green);--surface2:var(--bar);--error:#ff7575;font-family:"Space Grotesk",system-ui,sans-serif}
 .paper{--error:#942e2e}
 header,footer,.title,.hint,.menuContent h3{font-family:inherit;letter-spacing:normal}
 .title b,.brand,.program,h1,h2,h3{font-weight:600}
@@ -794,3 +797,85 @@ header,footer,.title,.hint,.menuContent h3{font-family:inherit;letter-spacing:no
 .system-clock b{font-weight:600}.clock-date{padding-right:.65rem;border-right:1px solid var(--line)}
 @media(max-width:900px){.system-clock .clock-date{display:none}}
 @media(max-width:410px){header .system-clock{display:none}}
+.studio-tools,.studio-notes{display:flex;flex-wrap:wrap;gap:5px}
+.studio-tools button,.studio-notes button{border-color:var(--line)}
+.studio-canvas{display:block;width:100%;height:clamp(220px,46vh,410px);touch-action:none;background:radial-gradient(ellipse at center,#182742,#070b14);margin:10px 0}
+.studio output{color:var(--green);font-family:var(--mono)}
+
+.arcade-playfield {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--canvas);
+  border-radius: 6px;
+  outline: 1px solid var(--border);
+  touch-action: none;
+}
+
+.body.arcade { container-type: size; }
+.arcade-playfield {
+  max-height: max(140px, calc(100cqh - 120px));
+  align-self: center;
+}
+.arcade-playfield[aria-label="Pong playfield"] {
+  width: min(100%, max(215px, calc((100cqh - 120px) * 400 / 260)));
+}
+.arcade-playfield[aria-label="Breakout playfield"] {
+  width: min(100%, max(187px, calc((100cqh - 120px) * 400 / 300)));
+}
+
+.window-exit {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: linear-gradient(var(--bar) 42px, var(--surface) 42px);
+  padding: 10px 14px;
+  box-shadow: 0 20px 54px #0007;
+  transform-origin: center bottom;
+}
+.motion .window:not([hidden]), .motion dialog[open] {
+  animation: shell-enter 170ms cubic-bezier(.2,.8,.2,1);
+}
+@keyframes shell-enter {
+  from { opacity: 0; transform: translateY(7px) scale(.975); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion .window, .motion dialog[open], .motion .drift { animation: none; }
+}
+
+.arcade-game {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.arcade-game-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+}
+
+.arcade-game-content > div {
+  width: 100%;
+  min-width: 0;
+}
+
+.arcade-game-content > div > div {
+  align-self: center;
+  max-width: 100%;
+}
+
+.arcade-game-content > div > div:first-child {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.arcade-game-content > div > div:not(:first-child) {
+  overflow-x: auto;
+}

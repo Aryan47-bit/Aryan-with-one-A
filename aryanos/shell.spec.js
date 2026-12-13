@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 const win = (page, id) => page.locator('[data-id="' + id + '"]');
 const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -69,9 +69,9 @@ test("E03 drag resize snap restore and taskbar", async ({ page }) => {
   await expect.poll(async () => (await frame.boundingBox()).x).toBe(0);
   expect((await frame.boundingBox()).width).toBe(640);
   await button(page, "Maximize").click();
-  expect((await frame.boundingBox()).width).toBe(1280);
+  await expect.poll(async () => (await frame.boundingBox()).width).toBe(1280);
   await button(page, "Restore").click();
-  expect(await frame.boundingBox()).toEqual(resized);
+  await expect.poll(async () => await frame.boundingBox()).toEqual(resized);
   await button(page, "Task Welcome").click();
   await expect(frame).toBeHidden();
   await button(page, "Task Welcome").click();
@@ -183,4 +183,117 @@ test("clock separates date and time in both time formats",async({page})=>{
     const time=await clock.locator("b").boundingBox();
     expect(time.x).toBeGreaterThan(date.x+date.width);
   }
+});
+
+test("Arcade restores a played board after reopening",async({page})=>{
+ await page.goto("/?app=arcade");
+ const app=page.locator('[data-id="arcade"]');
+ await app.getByRole("button",{name:"Tic-Tac-Toe Strategy",exact:true}).click();
+ await page.getByLabel("Tic-Tac-Toe Mode").selectOption("2p");
+ await page.getByRole("button",{name:"Cell 1: empty",exact:true}).click();
+ await app.getByRole("button",{name:/Arcade Hub/}).click();
+ await app.getByRole("button",{name:"Tic-Tac-Toe Strategy",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Cell 1: X",exact:true})).toBeVisible();
+});
+
+test("Studio maps fretboard and keyboard input and releases on minimize",async({page,browserName})=>{
+ if(browserName==="chromium")await page.addInitScript(()=>{
+   window.studioFrequencies=[];
+   const start=AudioParam.prototype.setValueAtTime;
+   AudioParam.prototype.setValueAtTime=function(...args){window.studioFrequencies.push(args[0]);return start.apply(this,args)};
+ });
+ await page.goto("/?app=studio");
+ const studio=page.locator('[data-id="studio"]');
+ await studio.getByText("Playable note grid").click();
+ await expect(studio.locator("[data-studio-note]")).toHaveCount(138);
+ const open=studio.getByRole("button",{name:"String 6, fret 0, E2"});
+ if(browserName==="chromium"){
+   await studio.getByRole("button",{name:"Enable sound"}).click();
+   await expect(studio.getByRole("button",{name:"Mute",exact:true})).toBeVisible();
+ }
+ await open.press("Space");
+ if(browserName==="chromium"){
+   expect(await page.evaluate(()=>window.studioFrequencies.some(hz=>Math.abs(hz-82.4069)<0.001))).toBe(true);
+   const surface=studio.locator("canvas");
+   await surface.scrollIntoViewIfNeeded();
+   await page.waitForTimeout(150);
+   const rect=await surface.boundingBox();
+   const scale=Math.min(rect.height/10.6,rect.width/4);
+   await page.mouse.click(rect.x+rect.width/2-.2575*scale,rect.y+rect.height/2-3.12*scale);
+   await expect(studio.locator("output")).toContainText("F2");
+   await open.press("Space");
+ }
+ await expect(studio.locator("output")).toContainText("82.4 Hz");
+ await studio.getByRole("button",{name:"Piano",exact:true}).click();
+ await expect(studio.locator("[data-studio-note]")).toHaveCount(88);
+ await studio.getByRole("button",{name:"A4",exact:true}).press("Enter");
+ await expect(studio.locator("output")).toContainText("440.0 Hz");
+ if(browserName==="chromium"){
+   const canvas=studio.locator("canvas");
+   await expect(canvas).toBeVisible();
+   await canvas.scrollIntoViewIfNeeded(); await page.waitForTimeout(150); const rect=await canvas.boundingBox();
+   const scale=Math.min(rect.height/7.4,rect.width/9.5);
+   await page.mouse.click(rect.x+rect.width/2-0.426*scale,rect.y+rect.height/2+2.4*scale);
+   await expect(studio.locator("output")).toContainText("C4");
+ }
+ await studio.getByRole("button",{name:"Minimize",exact:true}).click();
+ await expect(studio.locator("canvas")).toHaveCount(0);
+});
+
+
+
+test("Studio supports Drums, Flute, and Harmonica note grids", async ({ page }) => {
+  await page.goto("/?app=studio");
+  const studio = page.locator('[data-id="studio"]');
+  await studio.getByText("Playable note grid").click();
+
+  await studio.getByRole("button", { name: "Drums", exact: true }).click();
+  await expect(studio.locator("[data-studio-note]")).toHaveCount(12);
+  await studio.getByRole("button", { name: "Snare", exact: true }).press("Enter");
+  await expect(studio.locator("output")).toContainText("Snare");
+
+  await studio.getByRole("button", { name: "Flute", exact: true }).click();
+  await expect(studio.locator("[data-studio-note]")).toHaveCount(37);
+  await studio.getByRole("button", { name: "C4", exact: true }).press("Enter");
+  await expect(studio.locator("output")).toContainText("261.6 Hz");
+
+  await studio.getByRole("button", { name: "Harmonica", exact: true }).click();
+  await expect(studio.locator("[data-studio-note]")).toHaveCount(20);
+  await studio.getByRole("button", { name: "Hole 7 draw (B5)" }).press("Enter");
+  await expect(studio.locator("output")).toContainText("Hole 7 draw · B5");
+});
+
+test("Home, Console, CodeLab, Project Lab, Calculator, Monitor, and Gallery work", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("/?app=console");
+  const con = win(page, "console");
+  await con.getByLabel(/guest@aryanos/).fill("pwd");
+  await con.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(con.getByRole("log")).toContainText("/home/guest");
+
+  await page.goto("/?app=codelab");
+  await expect(win(page, "codelab").getByLabel("Source code editor")).toBeVisible();
+
+  await page.goto("/?app=project-lab");
+  const lab = win(page, "project-lab");
+  await lab.getByRole("button", { name: "FreshGate", exact: true }).click();
+  await expect(lab).toContainText("Verdict:");
+  await lab.getByRole("button", { name: "Algorithms", exact: true }).click();
+  await expect(lab).toContainText("Bubble Sort");
+
+  await page.goto("/?app=calculator");
+  const calc = win(page, "calculator");
+  await calc.getByLabel("Expression").fill("2 + 3 * 4");
+  await calc.getByRole("button", { name: "=", exact: true }).click();
+  await expect(calc).toContainText("14");
+
+  await page.goto("/?app=monitor");
+  await expect(win(page, "monitor")).toContainText("Open App Windows");
+
+  await page.goto("/?app=gallery");
+  await expect(win(page, "gallery")).toContainText("pystl");
+
+  expect(errors).toEqual([]);
 });

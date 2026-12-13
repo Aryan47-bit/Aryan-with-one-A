@@ -1,3 +1,4 @@
+import {systemSound} from "./system-feedback";
 import {
   Component,
   lazy,
@@ -37,7 +38,15 @@ import {
   HardDrive,
   Terminal,
   Gamepad2,
+  Music,
+  Code2,
+  FlaskConical,
+  Calculator,
+  Activity,
+  Image,
+  Bell,
 } from "lucide-react";
+import { projects } from "../profile";
 import { area, boot, handleURL, openApp, useOS, safe } from "./session";
 import {
   registry,
@@ -52,9 +61,10 @@ import {
   type Rect,
 } from "./wm";
 import { Landscape } from "./art";
-import "@fontsource/ibm-plex-mono/latin-400.css";
-import "@fontsource/ibm-plex-sans/latin-400.css";
-import "@fontsource/ibm-plex-sans/latin-600.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/space-grotesk/400.css";
+import "@fontsource/space-grotesk/600.css";
+import "@fontsource/space-grotesk/700.css";
 import "./desktop.css";
 
 const App = lazy(() => import("./apps"));
@@ -69,7 +79,13 @@ const icons = {
   notes: NotebookPen,
   home: HardDrive,
   console: Terminal,
+  studio: Music,
   arcade: Gamepad2,
+  codelab: Code2,
+  "project-lab": FlaskConical,
+  calculator: Calculator,
+  monitor: Activity,
+  gallery: Image,
 };
 function Icon({ id }: { id: Id }) {
   const Shape = icons[id];
@@ -103,7 +119,7 @@ class Boundary extends Component<{ id: Id; children: ReactNode }> {
   }
 }
 type Overlay = {
-  kind: "programs" | "overview" | "context" | "window" | "spaces";
+  kind: "programs" | "overview" | "context" | "window" | "spaces" | "notifications";
   x?: number;
   y?: number;
   id?: Id;
@@ -143,6 +159,18 @@ function Frame({
     if (!active) cancel.current();
   }, [active]);
   useEffect(() => () => cancel.current(), []);
+  const previousMode=useRef(mode);
+  useLayoutEffect(()=>{
+    const changed=previousMode.current!==mode;
+    previousMode.current=mode;
+    if(!changed||hidden||small||!useOS.getState().prefs.motion||
+       matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const animation=el.current?.animate(
+      [{opacity:.83,scale:".985"},{opacity:1,scale:"1"}],
+      {duration:160,easing:"cubic-bezier(.2,.8,.2,1)"},
+    );
+    return ()=>animation?.cancel();
+  },[mode,hidden,small]);
   function drag(e: ReactPointer<HTMLElement>, edge = "") {
     if (
       !e.isPrimary ||
@@ -384,13 +412,29 @@ function Menu({
   const ref = useRef<HTMLDialogElement>(null),
     [query, set] = useState("");
   const { windows, space } = useOS((s) => s.desk),
-    names = useOS((s) => s.prefs.names);
+    names = useOS((s) => s.prefs.names),
+    vfs = useOS((s) => s.vfs),
+    notifications = useOS((s) => s.notifications),
+    dnd = useOS((s) => s.dnd),
+    setDnd = useOS((s) => s.setDnd),
+    dismissNotification = useOS((s) => s.dismissNotification),
+    clearNotifications = useOS((s) => s.clearNotifications);
   const { kind, id } = menu;
+  const q = query.trim().toLowerCase();
   const matches = ids.filter((i) =>
     (registry[i].title + " " + registry[i].keywords)
       .toLowerCase()
-      .includes(query.trim().toLowerCase()),
+      .includes(q),
   );
+  const projectMatches = q
+    ? projects.filter((p) => (p.title + " " + p.stack).toLowerCase().includes(q))
+    : [];
+  const fileMatches = q
+    ? vfs
+        .snapshot()
+        .filter((f) => f.kind === "file" && f.parentId !== "trash" && f.name.toLowerCase().includes(q))
+        .slice(0, 6)
+    : [];
   useLayoutEffect(() => {
     const d = ref.current!,
       opener = document.activeElement;
@@ -465,7 +509,67 @@ function Menu({
                 {registry[i].title}
               </button>
             ))}
-            {!matches.length && <p>No programs found</p>}
+            {projectMatches.map((p) => (
+              <button key={`proj-${p.slug}`} onClick={() => open("project-lab")}>
+                <FlaskConical aria-hidden />
+                Project: {p.title}
+              </button>
+            ))}
+            {fileMatches.map((f) => (
+              <button
+                key={`file-${f.id}`}
+                onClick={() =>
+                  run(() => {
+                    if (/\.(py|cpp|h)$/i.test(f.name)) openApp("codelab");
+                    else useOS.getState().openFileInNotes(f.id);
+                  })
+                }
+              >
+                <FileText aria-hidden />
+                File: {f.name}
+              </button>
+            ))}
+            {!matches.length && !projectMatches.length && !fileMatches.length && (
+              <p>No programs found</p>
+            )}
+          </>
+        )}
+        {kind === "notifications" && (
+          <>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0 }}>Notifications</h3>
+              <div style={{ display: "flex", gap: "6px" }}>
+                <button onClick={() => setDnd(!dnd)} aria-pressed={dnd}>
+                  {dnd ? "DND On" : "DND Off"}
+                </button>
+                {notifications.length > 0 && (
+                  <button onClick={() => clearNotifications()}>Clear</button>
+                )}
+              </div>
+            </div>
+            {notifications.length === 0 ? (
+              <p style={{ color: "var(--muted)", marginTop: "8px" }}>No notifications.</p>
+            ) : (
+              notifications.map((n) => (
+                <div
+                  key={n.id}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "6px 0",
+                    borderBottom: "1px solid var(--border)",
+                  }}
+                >
+                  <div style={{ fontSize: "13px" }}>
+                    <strong>{n.title}</strong>
+                    <div style={{ color: "var(--muted)" }}>{n.body}</div>
+                  </div>
+                  <button onClick={() => dismissNotification(n.id)}>×</button>
+                </div>
+              ))
+            )}
           </>
         )}
         {kind === "context" && (
@@ -583,7 +687,7 @@ function Menu({
 }
 function Desktop({ first }: { first: boolean }) {
   const [booting, skip] = useState(first),
-    [menu, show] = useState<Overlay | null>(null),
+    [menu, setMenu] = useState<Overlay | null>(null),
     [selected, select] = useState<Id>("welcome");
   const desk = useOS((s) => s.desk),
     prefs = useOS((s) => s.prefs),
@@ -637,6 +741,11 @@ function Desktop({ first }: { first: boolean }) {
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, [booting, menu]);
+  function show(next: Overlay | null) {
+    const {prefs,dnd}=useOS.getState();
+    if(next && prefs.sounds && !dnd) systemSound("menu");
+    setMenu(next);
+  }
   const popup = (kind: Overlay["kind"]) => () => show({ kind });
   const running = desk.windows.filter((w) => w.space === desk.space);
   return (
@@ -691,6 +800,13 @@ function Desktop({ first }: { first: boolean }) {
           </a>
           <button aria-label="Search" onClick={popup("programs")}>
             <Search />
+          </button>
+          <button
+            aria-label="Notifications"
+            onClick={popup("notifications")}
+            title="Notifications"
+          >
+            <Bell />
           </button>
           <Clock />
         </header>
@@ -822,6 +938,9 @@ function Desktop({ first }: { first: boolean }) {
       </div>
     </div>
   );
+}
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 boot().then((first) =>
   createRoot(document.getElementById("root")!).render(

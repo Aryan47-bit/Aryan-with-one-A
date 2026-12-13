@@ -68,6 +68,8 @@ export interface FallingBlocksState {
   score: number;
   lines: number;
   level: number;
+  lockTicks?: number;
+  lockResets?: number;
   over: boolean;
 }
 
@@ -129,6 +131,8 @@ export function initialFallingBlocks(seed = 1): FallingBlocksState {
     score: 0,
     lines: 0,
     level: 1,
+    lockTicks: 0,
+    lockResets: 0,
     over: false,
   };
 }
@@ -175,6 +179,8 @@ function lockPiece(state: FallingBlocksState, piece: ActivePiece, bonus: number)
     score: nextScore,
     lines: nextLines,
     level: nextLevel,
+    lockTicks: 0,
+    lockResets: 0,
     over,
   };
 }
@@ -188,7 +194,15 @@ export function reduceFallingBlocks(
 
   if (action.type === "move") {
     const candidate = { ...state.active, x: state.active.x + action.dx };
-    return collides(state.board, candidate) ? state : { ...state, active: candidate };
+    if (collides(state.board, candidate)) return state;
+    const grounded = collides(state.board, { ...candidate, y: candidate.y + 1 });
+    const resets = state.lockResets ?? 0;
+    return {
+      ...state,
+      active: candidate,
+      lockTicks: grounded && resets < 4 ? 0 : state.lockTicks,
+      lockResets: grounded && resets < 4 ? resets + 1 : resets,
+    };
   }
 
   if (action.type === "rotate") {
@@ -197,7 +211,14 @@ export function reduceFallingBlocks(
     for (const kx of kicks) {
       const candidate = { ...state.active, rot: nextRot, x: state.active.x + kx };
       if (!collides(state.board, candidate)) {
-        return { ...state, active: candidate };
+        const grounded = collides(state.board, { ...candidate, y: candidate.y + 1 });
+        const resets = state.lockResets ?? 0;
+        return {
+          ...state,
+          active: candidate,
+          lockTicks: grounded && resets < 4 ? 0 : state.lockTicks,
+          lockResets: grounded && resets < 4 ? resets + 1 : resets,
+        };
       }
     }
     return state;
@@ -209,8 +230,12 @@ export function reduceFallingBlocks(
       return {
         ...state,
         active: candidate,
+        lockTicks: 0,
         score: action.type === "softDrop" ? state.score + 1 : state.score,
       };
+    }
+    if (action.type === "tick" && (state.lockTicks ?? 0) < 1) {
+      return { ...state, lockTicks: (state.lockTicks ?? 0) + 1 };
     }
     return lockPiece(state, state.active, 0);
   }

@@ -16,7 +16,8 @@ export interface CheckersState {
   board: (CheckersPiece | null)[]; // 64 squares
   turn: CheckersPlayer;
   chainIndex: number | null; // piece forced to continue multi-jump
-  winner: CheckersPlayer | null;
+  winner: CheckersPlayer | "draw" | null;
+  quietMoves?: number;
   vsAi: boolean;
 }
 
@@ -91,6 +92,7 @@ export function initialCheckers(vsAi = true): CheckersState {
     turn: 1,
     chainIndex: null,
     winner: null,
+    quietMoves: 0,
     vsAi,
   };
 }
@@ -108,6 +110,8 @@ function applySingleMove(state: CheckersState, move: CheckersMove): CheckersStat
   }
   nextBoard[move.to] = piece;
 
+  const quietMoves = move.captured !== undefined || promoted ? 0 : (state.quietMoves ?? 0) + 1;
+
   if (move.captured !== undefined) {
     nextBoard[move.captured] = null;
     if (!promoted) {
@@ -115,6 +119,7 @@ function applySingleMove(state: CheckersState, move: CheckersMove): CheckersStat
         ...state,
         board: nextBoard,
         chainIndex: move.to,
+        quietMoves,
       };
       const followUps = legalCheckersMoves(chainCandidate).filter(
         (m) => m.captured !== undefined,
@@ -131,7 +136,12 @@ function applySingleMove(state: CheckersState, move: CheckersMove): CheckersStat
     board: nextBoard,
     turn: nextTurn,
     chainIndex: null,
+    quietMoves,
   };
+
+  if (quietMoves >= 40) {
+    return { ...nextState, winner: "draw" };
+  }
 
   const oppHasPieces = nextBoard.some((p) => p?.player === nextTurn);
   const oppMoves = legalCheckersMoves(nextState);
@@ -163,6 +173,7 @@ export function reduceCheckers(
 }
 
 export function statusCheckers(state: CheckersState): GameStatus {
+  if (state.winner === "draw") return "draw";
   if (state.winner === 1) return "won";
   if (state.winner === 2) return state.vsAi ? "lost" : "complete";
   return "playing";

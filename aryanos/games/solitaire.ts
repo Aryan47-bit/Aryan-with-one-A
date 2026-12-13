@@ -17,6 +17,7 @@ export interface SolitaireSnapshot {
 
 export interface SolitaireState extends SolitaireSnapshot {
   seed: number;
+  drawCount: 1 | 3;
   history: SolitaireSnapshot[];
 }
 
@@ -27,7 +28,7 @@ export type SolitaireAction =
   | { type: "tableauToFoundation"; col: number }
   | { type: "tableauToTableau"; fromCol: number; cardIndex: number; toCol: number }
   | { type: "undo" }
-  | { type: "reset"; seed: number };
+  | { type: "reset"; seed: number; drawCount?: 1 | 3 };
 
 const SUITS: Suit[] = ["S", "H", "D", "C"];
 
@@ -57,7 +58,7 @@ export function canPlaceOnTableau(card: Card, column: Card[]): boolean {
   return top.faceUp && isRed(card.suit) !== isRed(top.suit) && card.rank === top.rank - 1;
 }
 
-export function initialSolitaire(seed = 1): SolitaireState {
+export function initialSolitaire(seed = 1, drawCount: 1 | 3 = 1): SolitaireState {
   const deck: Card[] = [];
   for (const suit of SUITS) {
     for (let rank = 1; rank <= 13; rank++) {
@@ -76,6 +77,7 @@ export function initialSolitaire(seed = 1): SolitaireState {
   const stock = items.slice(idx).map((c) => ({ ...c, faceUp: false }));
   return {
     seed,
+    drawCount,
     stock,
     waste: [],
     foundations: [[], [], [], []],
@@ -93,7 +95,7 @@ export function reduceSolitaire(
   state: SolitaireState,
   action: SolitaireAction,
 ): SolitaireState {
-  if (action.type === "reset") return initialSolitaire(action.seed);
+  if (action.type === "reset") return initialSolitaire(action.seed, action.drawCount ?? state.drawCount);
   if (action.type === "undo") {
     if (state.history.length === 0) return state;
     const prev = state.history[state.history.length - 1];
@@ -107,9 +109,12 @@ export function reduceSolitaire(
   if (action.type === "draw") {
     const snap = cloneSnap(state);
     if (snap.stock.length > 0) {
-      const top = { ...snap.stock[snap.stock.length - 1], faceUp: true };
-      snap.stock = snap.stock.slice(0, -1);
-      snap.waste = [...snap.waste, top];
+      const n = Math.min(state.drawCount, snap.stock.length);
+      for (let i = 0; i < n; i++) {
+        const top = { ...snap.stock[snap.stock.length - 1], faceUp: true };
+        snap.stock = snap.stock.slice(0, -1);
+        snap.waste = [...snap.waste, top];
+      }
     } else if (snap.waste.length > 0) {
       snap.stock = [...snap.waste].reverse().map((c) => ({ ...c, faceUp: false }));
       snap.waste = [];

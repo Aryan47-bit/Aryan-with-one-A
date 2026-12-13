@@ -44,7 +44,7 @@ export function ArcadeApp() {
   if (active) {
     const ActiveView = active.View;
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div className="arcade-game">
         <div
           style={{
             display: "flex",
@@ -57,7 +57,9 @@ export function ArcadeApp() {
           <button onClick={() => setActiveId(null)}>← Arcade Hub</button>
           <strong>{active.title}</strong>
         </div>
-        <ActiveView />
+        <div className="arcade-game-content">
+          <ActiveView />
+        </div>
       </div>
     );
   }

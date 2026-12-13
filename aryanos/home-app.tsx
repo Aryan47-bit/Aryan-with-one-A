@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Folder, FileText, Trash2, RotateCcw, Plus, FolderPlus, Download } from "lucide-react";
-import { useOS } from "./session";
+import { openApp, useOS } from "./session";
 
 const PLACES = [
   { label: "Home", path: "/home/guest" },
@@ -63,6 +63,16 @@ export function HomeApp() {
   }
 
   return (
+    <>
+    <label>Import backup<input type="file" accept=".json,application/json" onChange={async event=>{
+      const file=event.target.files?.[0];event.target.value="";
+      if(!file)return;
+      try{
+        if(file.size>10*1024*1024)throw new Error("Backup exceeds 10 MB.");
+        const count=vfs.importUserBundle(JSON.parse(await file.text()));
+        bumpVfs();setError("");notify("Import complete",count+" files restored.","home");
+      }catch(error){setError((error as Error).message)}
+    }}/></label>
     <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: "12px", minHeight: "340px" }}>
       <aside aria-label="Locations" style={{ borderRight: "1px solid var(--border)", paddingRight: "10px", display: "flex", flexDirection: "column", gap: "4px" }}>
         {PLACES.map((p) => (
@@ -133,6 +143,10 @@ export function HomeApp() {
                     setError("");
                     if (item.kind === "dir") {
                       setDirPath(vfs.getPath(item.id));
+                    } else if (/\.(py|cpp|h)$/i.test(item.name)) {
+                      openApp("codelab");
+                    } else if (/\.arysong\.json$/i.test(item.name)) {
+                      openApp("studio");
                     } else {
                       openFileInNotes(item.id);
                     }
@@ -195,6 +209,6 @@ export function HomeApp() {
           </ul>
         )}
       </section>
-    </div>
+    </div></>
   );
 }

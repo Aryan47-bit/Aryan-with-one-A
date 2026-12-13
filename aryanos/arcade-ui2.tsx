@@ -1,4 +1,4 @@
-import {useGameSave} from "./game-save";
+﻿import {useGameSave} from "./game-save";
 import { useEffect, useRef, useState } from "react";
 import { initialSnake, reduceSnake, statusSnake } from "./games/snake";
 import {
@@ -377,7 +377,7 @@ export function PongView() {
   return (
     <div
       tabIndex={0}
-      onBlur={() => { inputRef.current = 0; setPaused(true); }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) inputRef.current = 0; }}
       onKeyDown={(e) => {
         if (e.key === "ArrowUp" || e.key === "w") { e.preventDefault(); inputRef.current = -1; }
         if (e.key === "ArrowDown" || e.key === "s") { e.preventDefault(); inputRef.current = 1; }
@@ -396,15 +396,17 @@ export function PongView() {
         )}
       </div>
       <svg
-        width={PONG_W}
+        aria-label="Pong playfield" width={PONG_W}
         height={PONG_H}
         viewBox={`0 0 ${PONG_W} ${PONG_H}`}
+        onPointerDown={(e) => { e.currentTarget.closest<HTMLElement>("[tabindex]")?.focus({preventScroll:true}); }}
         onPointerMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          const y = ((e.clientY - rect.top) / rect.height) * PONG_H;
+          const matrix = e.currentTarget.getScreenCTM();
+          if (!matrix) return;
+          const { y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
           setState((s) => reducePong(s, { type: "setLeftY", y }));
         }}
-        style={{ background: "var(--canvas)", border: "1px solid var(--border)", borderRadius: "4px", maxWidth: "100%", touchAction: "none" }}
+        className="arcade-playfield"
       >
         <line x1={PONG_W / 2} y1={0} x2={PONG_W / 2} y2={PONG_H} stroke="var(--border)" strokeDasharray="6 6" />
         <rect x={16} y={state.leftY} width={PADDLE_W} height={PADDLE_H} fill="var(--accent)" />
@@ -439,7 +441,7 @@ export function BreakoutView() {
   return (
     <div
       tabIndex={0}
-      onBlur={() => { inputRef.current = 0; setPaused(true); }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) inputRef.current = 0; }}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft" || e.key === "a") { e.preventDefault(); inputRef.current = -1; }
         if (e.key === "ArrowRight" || e.key === "d") { e.preventDefault(); inputRef.current = 1; }
@@ -461,16 +463,18 @@ export function BreakoutView() {
         )}
       </div>
       <svg
-        width={BRK_W}
+        aria-label="Breakout playfield" width={BRK_W}
         height={BRK_H}
         viewBox={`0 0 ${BRK_W} ${BRK_H}`}
+        onPointerDown={(e) => { e.currentTarget.closest<HTMLElement>("[tabindex]")?.focus({preventScroll:true}); }}
         onPointerMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          const x = ((e.clientX - rect.left) / rect.width) * BRK_W;
+          const matrix = e.currentTarget.getScreenCTM();
+          if (!matrix) return;
+          const { x } = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
           setState((s) => reduceBreakout(s, { type: "setPaddle", x }));
         }}
         onClick={() => setState((s) => reduceBreakout(s, { type: "launch" }))}
-        style={{ background: "var(--canvas)", border: "1px solid var(--border)", borderRadius: "4px", maxWidth: "100%", touchAction: "none" }}
+        className="arcade-playfield"
       >
         {state.bricks.map((b, i) => (
           <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx={2} fill={b.hp > 1 ? "var(--amber)" : "var(--accent)"} />
@@ -588,3 +592,4 @@ export function CheckersView() {
     </div>
   );
 }
+
