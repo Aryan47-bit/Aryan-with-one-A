@@ -17,8 +17,6 @@ export default {
             channel: "chromium",
             launchOptions: {
               args: [
-                "--use-gl=angle",
-                "--use-angle=swiftshader",
                 "--enable-unsafe-swiftshader",
                 "--ignore-gpu-blocklist",
               ],
