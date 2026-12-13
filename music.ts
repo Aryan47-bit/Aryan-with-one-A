@@ -51,3 +51,26 @@ export const codes =
   );
 export const register = (i: number) => (i < 14 ? 0 : i < 26 ? 1 : 2);
 export const piano = Array.from({ length: 88 }, (_, i) => i + 21);
+
+export const fluteNotes = Array.from({ length: 37 }, (_, i) => 60 + i);
+export function resolveFluteFingering(
+  closedKeys: ReadonlySet<number>,
+  reg: 0 | 1 | 2,
+): number | null {
+  const code = [...closedKeys]
+    .filter((k) => k >= 0 && k < fluteKeys.length)
+    .sort((a, b) => a - b)
+    .map((k) => k.toString(16))
+    .join("");
+  const idx = codes.findIndex((c, i) => c === code && register(i) === reg);
+  return idx >= 0 ? 60 + idx : null;
+}
+
+export const harmonicaBlow = [60, 64, 67, 72, 76, 79, 84, 88, 91, 96] as const;
+export const harmonicaDraw = [62, 67, 71, 74, 77, 81, 83, 86, 89, 93] as const;
+export function harmonicaMidi(hole: number, breath: "blow" | "draw"): number {
+  if (!Number.isInteger(hole) || hole < 1 || hole > 10) {
+    throw new RangeError("Invalid harmonica hole");
+  }
+  return breath === "blow" ? harmonicaBlow[hole - 1] : harmonicaDraw[hole - 1];
+}
