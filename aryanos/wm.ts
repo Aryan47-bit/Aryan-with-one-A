@@ -13,7 +13,7 @@ export const registry = {
   home: { title: "Home", keywords: "files explorer vfs folders" },
   console: { title: "Console", keywords: "terminal shell commands" },
   studio: { title: "Studio", keywords: "music guitar piano instruments" },
-  arcade: { title: "Arcade", keywords: "games solitaire 2048 ludo minesweeper" },
+  arcade: { title: "Arcade", keywords: "games 2048 minesweeper snake sudoku checkers" },
   codelab: { title: "CodeLab", keywords: "python cpp compiler ide code" },
   "project-lab": { title: "Project Lab", keywords: "neural network pystl freshgate fog vcs raunak algorithms" },
   calculator: { title: "Calculator", keywords: "math trig hex binary calc" },

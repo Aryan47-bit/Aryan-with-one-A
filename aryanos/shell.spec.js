@@ -170,7 +170,7 @@ test("Arcade opens each registered game and returns to hub", async ({page})=>{
   await page.goto("/?app=arcade");
   const app=page.locator('[data-id="arcade"]');
   const titles=await app.locator("button strong").allTextContents();
-  if(titles.length!==14)await expect(app.locator("button strong")).toHaveCount(14);
+  if(titles.length!==11)await expect(app.locator("button strong")).toHaveCount(11);
   for(const title of await app.locator("button strong").allTextContents()){
     await app.getByRole("button").filter({has:page.locator("strong",{hasText:new RegExp("^"+title+"$")})}).click();
     await expect(app.getByRole("button",{name:/Arcade Hub/})).toBeVisible();
