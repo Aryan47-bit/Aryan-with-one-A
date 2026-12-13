@@ -1,0 +1,16 @@
+{
+  "name": "AryanOS",
+  "short_name": "AryanOS",
+  "description": "Browser desktop environment and engineering portfolio for Aryan Singh.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070a12",
+  "theme_color": "#070a12",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
