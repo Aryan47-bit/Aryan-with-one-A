@@ -1,4 +1,4 @@
-﻿import { pitch } from "./music";
+import { pitch } from "./music";
 type Voice = { end: () => void; channel: number; id: string };
 const voices = new Set<Voice>();
 let ctx: AudioContext, master: GainNode, inst: GainNode, noise: AudioBuffer;
@@ -49,7 +49,7 @@ export function hit(
     : pitch(n);
   const life = drum
     ? [0.53, 0.25, 0.09, 0.08, 1.2, 0.14, 0.37, 0.45, 0.6, 1.9, 1.1, 0.85][n]
-    : [3, 6, 0, 90, 1.8][k];
+    : [3, 6, 0, 90, 90][k];
   const out = ctx.createGain(),
     env = ctx.createGain();
   env.connect(out).connect(inst);
@@ -58,10 +58,11 @@ export function hit(
     freq: number,
     level: number,
     type: OscillatorType | "noise" = "sine",
+    dest: AudioNode = env,
   ) {
     const gain = ctx.createGain();
     gain.gain.value = level;
-    gain.connect(env);
+    gain.connect(dest);
     if (type === "noise") {
       const src = ctx.createBufferSource(),
         filter = ctx.createBiquadFilter();
@@ -93,16 +94,70 @@ export function hit(
       tone(f * 0.68, 0.2, "triangle");
       tone(f * 0.97, 0.14);
     }
+  } else if (k === 4) {
+    // Free-reed harmonica synthesis: asymmetric reed harmonics through comb/cupped-hand formant filters
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(Math.min(5400, Math.max(2200, f * 5.2)), time);
+    lp.Q.value = 1.4;
+
+    const formant = ctx.createBiquadFilter();
+    formant.type = "peaking";
+    formant.frequency.setValueAtTime(1850, time);
+    formant.Q.value = 1.9;
+    formant.gain.value = 5;
+
+    lp.connect(formant).connect(env);
+
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.setValueAtTime(5.2, time);
+    lfoGain.gain.setValueAtTime(0, time);
+    lfoGain.gain.linearRampToValueAtTime(Math.max(1.5, f * 0.006), time + 0.28);
+    lfo.connect(lfoGain);
+    sources.push(lfo);
+
+    const addReedOsc = (type: OscillatorType, mult: number, level: number) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      const targetFreq = f * mult;
+      osc.frequency.setValueAtTime(targetFreq * 0.986, time);
+      osc.frequency.exponentialRampToValueAtTime(targetFreq, time + 0.032);
+      lfoGain.connect(osc.frequency);
+      g.gain.value = level;
+      osc.connect(g).connect(lp);
+      sources.push(osc);
+    };
+
+    addReedOsc("sawtooth", 1, 0.42);
+    addReedOsc("square", 1, 0.24);
+    addReedOsc("sine", 1, 0.38);
+
+    // Subtle reed air puff on onset + gentle steady breath hiss
+    const airSrc = ctx.createBufferSource();
+    const airFilter = ctx.createBiquadFilter();
+    const airGain = ctx.createGain();
+    airSrc.buffer = noise;
+    airSrc.loop = true;
+    airFilter.type = "bandpass";
+    airFilter.frequency.setValueAtTime(2400, time);
+    airFilter.Q.value = 1.2;
+    airGain.gain.setValueAtTime(0.055, time);
+    airGain.gain.exponentialRampToValueAtTime(0.014, time + 0.09);
+    airSrc.connect(airFilter).connect(airGain).connect(env);
+    sources.push(airSrc);
   } else {
     tone(f, 1, k === 0 ? "triangle" : "sine");
     if (f * 2 < ctx.sampleRate / 2) tone(f * 2, k === 3 ? 0.09 : 0.28);
     if (k === 3) tone(3800, 0.035, "noise");
     if (k === 1 || k === 0) tone(f * 3, k === 1 ? 0.11 : 0.2);
   }
+  const attack = k === 3 ? 0.045 : k === 4 ? 0.022 : 0.004;
   env.gain
     .setValueAtTime(0, time)
-    .linearRampToValueAtTime(0.22 * mix[2], time + (k === 3 ? 0.045 : 0.004));
-  if (k !== 3) env.gain.exponentialRampToValueAtTime(0.0001, time + life);
+    .linearRampToValueAtTime(0.22 * mix[2], time + attack);
+  if (k !== 3 && k !== 4) env.gain.exponentialRampToValueAtTime(0.0001, time + life);
   const voice = {
     channel,
     id,
