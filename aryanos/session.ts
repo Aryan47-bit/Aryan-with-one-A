@@ -147,11 +147,16 @@ export async function boot() {
         useOS.getState().bumpVfs();
       };
       useOS.setState({vfs:new VirtualFileSystem(nodes,persist)});
+      let tabDesk: State | null = null;
+      try {
+        const rawTab = sessionStorage.getItem("aryanos-tab-desk");
+        if (rawTab) tabDesk = restore(rawTab);
+      } catch {
+        tabDesk = null;
+      }
       if (data) {
-        const desk = restore(JSON.stringify(data.desk)),
-          p = data.prefs;
+        const p = data.prefs;
         if (
-          !desk ||
           typeof data.draft !== "string" ||
           !Array.isArray(p?.names) ||
           p.names.length !== 4 ||
@@ -162,19 +167,29 @@ export async function boot() {
           [p.wall, p.time24, p.motion].some((x) => typeof x !== "boolean")
         )
           throw Error("invalid data");
-        useOS.setState({ desk, prefs: { ...defaults, ...p, sounds: p.sounds === true }, draft: data.draft });
+        useOS.setState({
+          desk: tabDesk ?? initial(),
+          prefs: { ...defaults, ...p, sounds: p.sounds === true },
+          draft: data.draft,
+        });
       }
+      if (!tabDesk) openApp("welcome");
     } catch {
       db = undefined;
       data = undefined;
       fail();
+      openApp("welcome");
     }
-  if (!data) openApp("welcome");
   handleURL();
   if (db) {
     const database = db;
     let stopped = false;
     const write = ({ desk, prefs, draft }: Store) => {
+      try {
+        sessionStorage.setItem("aryanos-tab-desk", JSON.stringify(desk));
+      } catch {
+        /* ignore */
+      }
       if (stopped) return;
       const error = () => {
         stopped = true;
@@ -183,7 +198,7 @@ export async function boot() {
       try {
         const tx = database.transaction("shell", "readwrite");
         tx.onabort = error;
-        tx.objectStore("shell").put({ desk, prefs, draft }, "session");
+        tx.objectStore("shell").put({ desk: initial(), prefs, draft }, "session");
       } catch {
         error();
       }
@@ -191,5 +206,12 @@ export async function boot() {
     write(useOS.getState());
     useOS.subscribe(write);
   }
-  return !data && !safe && useOS.getState().prefs.motion && !location.search;
+  const hasTabDesk = (() => {
+    try {
+      return Boolean(sessionStorage.getItem("aryanos-tab-desk"));
+    } catch {
+      return false;
+    }
+  })();
+  return !hasTabDesk && !safe && useOS.getState().prefs.motion && !location.search;
 }

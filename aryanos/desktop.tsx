@@ -939,19 +939,18 @@ function Desktop({ first }: { first: boolean }) {
     </div>
   );
 }
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (hadController && !reloaded) {
-      reloaded = true;
-      location.reload();
-    }
-  });
+if ("serviceWorker" in navigator) {
   navigator.serviceWorker
-    .register("/sw.js", { updateViaCache: "none" })
-    .then((reg) => {
-      reg.update().catch(() => {});
+    .getRegistrations()
+    .then((regs) => {
+      if (regs.length === 0) return;
+      Promise.all(regs.map((r) => r.unregister()))
+        .then(() =>
+          typeof caches !== "undefined"
+            ? caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+            : undefined,
+        )
+        .finally(() => location.reload());
     })
     .catch(() => {});
 }
